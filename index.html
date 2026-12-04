@@ -479,6 +479,9 @@
           <button onclick="syncAllFromGoogleSheets(false)" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow transition">
             🔄 Sync
           </button>
+          <button onclick="resetAllPortalData()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 font-bold text-xs rounded-xl border border-slate-300 transition">
+            🧹 Fresh Storage
+          </button>
         </div>
       </div>
 
@@ -1183,40 +1186,63 @@
       const res = await fetch(`${appState.googleSheetsUrl}${sep}action=getAssignments`);
       const raw = await res.json();
       const sheetAssignments = Array.isArray(raw) ? raw : (Array.isArray(raw.assignments) ? raw.assignments : []);
-      if (Array.isArray(sheetAssignments)) {
-        sheetAssignments.forEach(remote => {
-          const resolvedStudentId = resolveLocalStudentId(remote);
-          const resolvedPaperId = resolvePaperId(remote.paperId, remote.paperTitle || remote.testTitle);
-          if (!resolvedStudentId || !resolvedPaperId) return;
-          let existing = appState.assignments.find(
-            local => local.studentId === resolvedStudentId && local.paperId === resolvedPaperId
-          );
-          const cleanRemoteDate = formatCleanDate(remote.attemptDate);
-          if (!existing) {
-            existing = {
-              studentId: resolvedStudentId,
-              paperId: resolvedPaperId,
-              paperTitle: remote.paperTitle || resolvedPaperId,
-              status: remote.status || "NOT_ATTEMPTED",
-              attemptDate: cleanRemoteDate || null,
-              score: remote.score !== "" && remote.score !== null && remote.score !== undefined ? remote.score : null,
-              reattemptsUsed: 0,
-              attemptHistory: [],
-              userAnswers: {},
-              userStatus: []
-            };
-            appState.assignments.push(existing);
-          } else if (remote.status === "ATTEMPTED") {
-            existing.status = "ATTEMPTED";
-            if (cleanRemoteDate) existing.attemptDate = cleanRemoteDate;
-            if ((existing.score === null || existing.score === undefined) && remote.score !== "" && remote.score !== null) {
-              existing.score = remote.score;
-            }
+      if (!Array.isArray(sheetAssignments)) return;
+
+      const prevAssignments = Array.isArray(appState.assignments) ? [...appState.assignments] : [];
+      const syncedAssignments = [];
+
+      sheetAssignments.forEach(remote => {
+        const resolvedStudentId = resolveLocalStudentId(remote);
+        const resolvedPaperId = resolvePaperId(remote.paperId, remote.paperTitle || remote.testTitle);
+        if (!resolvedStudentId || !resolvedPaperId) return;
+
+        const existing = prevAssignments.find(
+          local => local.studentId === resolvedStudentId && local.paperId === resolvedPaperId
+        );
+        const cleanRemoteDate = formatCleanDate(remote.attemptDate);
+        const remoteStatus = (remote.status || "NOT_ATTEMPTED").toString().trim();
+
+        const item = existing ? { ...existing } : {
+          studentId: resolvedStudentId,
+          paperId: resolvedPaperId,
+          paperTitle: remote.paperTitle || resolvedPaperId,
+          status: remoteStatus,
+          attemptDate: cleanRemoteDate || null,
+          score: remote.score !== "" && remote.score !== null && remote.score !== undefined ? remote.score : null,
+          reattemptsUsed: 0,
+          attemptHistory: [],
+          userAnswers: {},
+          userStatus: []
+        };
+
+        item.studentId = resolvedStudentId;
+        item.paperId = resolvedPaperId;
+        item.paperTitle = remote.paperTitle || item.paperTitle || resolvedPaperId;
+        item.status = remoteStatus;
+        if (cleanRemoteDate) item.attemptDate = cleanRemoteDate;
+
+        if (remoteStatus === "NOT_ATTEMPTED") {
+          if (!existing || existing.status === "NOT_ATTEMPTED") {
+            item.score = null;
+            item.attemptHistory = [];
+            item.userAnswers = {};
+            item.userStatus = [];
+            item.reattemptsUsed = 0;
           }
-          hydrateAttemptHistoryFromScores(existing, remote, cleanRemoteDate);
-        });
-        saveAppState();
-      }
+        } else {
+          if (remote.score !== "" && remote.score !== null && remote.score !== undefined) {
+            item.score = remote.score;
+          }
+          hydrateAttemptHistoryFromScores(item, remote, cleanRemoteDate);
+        }
+
+        if (!syncedAssignments.some(s => s.studentId === item.studentId && s.paperId === item.paperId)) {
+          syncedAssignments.push(item);
+        }
+      });
+
+      appState.assignments = syncedAssignments;
+      saveAppState();
     }
 
     async function syncResultsFromSheet() {
@@ -1370,10 +1396,25 @@
       }
     }
 
+    function purgeAllLocalPortalStorage() {
+      const clearStore = (store) => {
+        if (!store) return;
+        const keysToRemove = [];
+        for (let i = 0; i < store.length; i++) {
+          const k = store.key(i);
+          if (k && (k.startsWith("nmtc_iom_portal_") || k.startsWith("notified_"))) {
+            keysToRemove.push(k);
+          }
+        }
+        keysToRemove.forEach(k => store.removeItem(k));
+      };
+      try { clearStore(window.localStorage); } catch (e) {}
+      try { clearStore(window.sessionStorage); } catch (e) {}
+    }
+
     function resetAllPortalData() {
-      if (confirm("Reset local browser cache? (Data in Google Sheets will reload on sync.)")) {
-        try { localStorage.removeItem("nmtc_iom_portal_clean_state"); } catch (e) {}
-        try { sessionStorage.removeItem("nmtc_iom_portal_clean_state"); } catch (e) {}
+      if (confirm("Clear all pre-existing local browser storage and start fresh from Google Sheets?")) {
+        purgeAllLocalPortalStorage();
         location.reload();
       }
     }
