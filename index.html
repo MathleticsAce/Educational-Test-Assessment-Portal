@@ -3,145 +3,331 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Educational Test & Assessment Portal</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    window.MathJax = {
-      tex: {
-        inlineMath: [['$', '$'], ['\\(', '\\)']],
-        displayMath: [['$$', '$$'], ['\\[', '\\]']]
-      },
-      svg: { fontCache: 'global' }
-    };
-  </script>
-  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #f8fafc; color: #0f172a; }
-    .screen { display: none; opacity: 0; transition: opacity 0.2s ease-in-out; }
-    .screen.active { display: block; opacity: 1; }
-    .palette-btn { width: 38px; height: 38px; border-radius: 8px; font-weight: 700; font-size: 13px; border: 1px solid #cbd5e1; background: #fff; color: #334155; transition: all 0.15s; }
-    .palette-btn:hover { background: #f1f5f9; }
-    .palette-btn.active { ring: 2px; border: 2px solid #2563eb; }
-    .palette-btn.answered { background: #16a34a; color: #fff; border-color: #15803d; }
-    .palette-btn.unanswered { background: #ef4444; color: #fff; border-color: #dc2626; }
-    .palette-btn.review { background: #f59e0b; color: #fff; border-color: #d97706; }
-    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 50; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
-    .modal-overlay.active { display: flex; }
-    .math-text svg { max-width: 100%; height: auto; display: inline-block; }
-    .pdf-export-root { font-family: Arial, Helvetica, sans-serif; color: #0f172a; line-height: 1.45; }
-    .pdf-q-item { margin-bottom: 11px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
-    .pdf-math-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: 0.85em; line-height: 1.05; margin: 0 2px; }
-    .pdf-math-frac > span:first-child { border-bottom: 1px solid #0f172a; padding: 0 2px; }
-  </style>
   <meta name="theme-color" content="#0f172a" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Olympiad Portal" />
-  <link rel="apple-touch-icon" sizes="192x192" id="pwaAppleTouchIcon" href="icon-192.png" />
-  <link rel="manifest" id="pwaManifestLink" href="manifest.json" />
+  <link id="pwaManifestLink" rel="manifest" href="" />
+  <link id="pwaAppleTouchIcon" rel="apple-touch-icon" href="" />
+  <title>Educational Test &amp; Assessment Portal</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      margin: 0;
+    }
+
+    .screen {
+      display: none;
+      opacity: 0;
+      transition: opacity 0.2s ease-in-out;
+    }
+
+    .screen.active {
+      display: block;
+      opacity: 1;
+    }
+
+    .palette-btn {
+      width: 38px;
+      height: 38px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: #334155;
+    }
+
+    .palette-btn.answered {
+      background-color: #16a34a;
+      color: #ffffff;
+      border-color: #15803d;
+    }
+
+    .palette-btn.unanswered {
+      background-color: #ef4444;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+
+    .palette-btn.review {
+      background-color: #9333ea;
+      color: #ffffff;
+      border-color: #7e22ce;
+    }
+
+    .palette-btn.active {
+      outline: 3px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(2px);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .math-text {
+      line-height: 1.65;
+    }
+
+    .svg-diagram-box {
+      margin: 12px 0;
+      padding: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    .svg-diagram-box svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .adaptive-options-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .adaptive-options-grid.cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .adaptive-options-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .adaptive-options-grid.cols-1 {
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+    }
+
+    @media (max-width: 768px) {
+      .adaptive-options-grid.cols-4,
+      .adaptive-options-grid.cols-2 {
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+      }
+    }
+
+    /* PDF Export Styles */
+    .pdf-export-root {
+      width: 100%;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .pdf-q-item {
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .pdf-q-stem {
+      font-size: 10pt;
+      line-height: 1.5;
+      margin-bottom: 6px;
+    }
+
+    .pdf-options-grid {
+      display: grid;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .pdf-options-grid.cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .pdf-options-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pdf-options-grid.cols-1 {
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+    }
+
+    .pdf-opt-cell {
+      font-size: 9pt;
+      padding: 4px 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP NAVIGATION BAR -->
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center space-x-3">
-        <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center font-black text-lg shadow">Σ</div>
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center space-x-3 cursor-pointer" onclick="showAuthLanding()">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-black text-lg shadow">
+          Σ
+        </div>
         <div>
-          <div class="font-extrabold text-base sm:text-lg tracking-tight leading-tight">Educational Test & Assessment Portal</div>
-          <div class="text-[11px] text-slate-400 font-medium">National & International Olympiad & Academic LMS</div>
+          <span class="font-extrabold text-base sm:text-lg tracking-tight">Olympiad &amp; Assessment Portal</span>
+          <span class="hidden md:inline-block ml-2 text-xs bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full font-semibold border border-blue-500/30">
+            Academic Suite
+          </span>
         </div>
       </div>
 
-      <div class="flex items-center space-x-3">
-        <span id="sheetSyncStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Ready</span>
-        <div id="headerUserSession" class="hidden flex items-center space-x-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
-          <span class="text-xs text-slate-400">Session:</span>
-          <span id="headerSessionName" class="text-xs font-bold text-blue-400">User</span>
-          <select id="headerQuickStudentSwitch" onchange="impersonateStudentFromHeader(this.value)" class="hidden bg-slate-900 text-white text-xs border border-slate-600 rounded px-2 py-0.5 ml-2"></select>
-          <button onclick="logoutSession()" class="ml-2 px-2.5 py-1 bg-slate-700 hover:bg-red-600 text-white text-xs font-bold rounded transition">Logout 🚪</button>
-        </div>
-        <button id="installAppHeaderBtn" onclick="triggerInstallApp()" class="hidden px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition items-center gap-1.5 shadow">
-          📲 Install App in Phone
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <span id="sheetSyncStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+          Ready
+        </span>
+
+        <button id="installAppHeaderBtn" onclick="triggerInstallApp()" class="hidden items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition shadow">
+          <span>📲</span>
+          <span>Install App</span>
         </button>
-        <button id="headerPortalSwitchBtn" onclick="showAuthLanding()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition">
+
+        <div id="headerUserSession" class="hidden items-center space-x-2 sm:space-x-3">
+          <span id="headerSessionName" class="text-xs sm:text-sm font-semibold text-slate-300"></span>
+          <select id="headerQuickStudentSwitch" onchange="impersonateStudentFromHeader(this.value)" class="hidden bg-slate-800 text-white text-xs font-bold border border-slate-700 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer">
+            <option value="">-- Impersonate Student --</option>
+          </select>
+          <button onclick="logoutSession()" class="text-xs bg-red-600/90 hover:bg-red-600 text-white font-semibold px-3 py-1.5 rounded-lg transition">
+            Logout
+          </button>
+        </div>
+
+        <button id="headerPortalSwitchBtn" onclick="showAuthLanding()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-3 py-1.5 rounded-lg border border-slate-700 transition">
           Portal Login
         </button>
       </div>
     </div>
   </header>
 
-  <!-- MAIN CONTAINER -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
 
     <!-- SCREEN 1: AUTHENTICATION LANDING -->
     <div id="authLandingScreen" class="screen active">
-      <div class="max-w-4xl mx-auto mt-6">
-        <div id="installAppLandingBanner" class="mb-6 bg-slate-900 text-white rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border border-slate-800 shadow">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-xl">📲</div>
-            <div>
-              <div class="text-sm font-extrabold">Install App in Phone</div>
-              <div id="installAppSubtitle" class="text-xs text-slate-300">Add this portal to your home screen for quick full-screen access and reminders.</div>
+      <div class="text-center max-w-2xl mx-auto mb-8">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+          Olympiad &amp; Academic Test Portal
+        </h1>
+        <p class="text-slate-600 mt-2 text-sm sm:text-base">
+          Sign in to take assigned tests, review performance analytics, manage question banks, or track deadlines.
+        </p>
+      </div>
+
+      <div id="installAppLandingBanner" class="max-w-4xl mx-auto mb-8 bg-gradient-to-r from-slate-900 to-blue-900 text-white rounded-2xl p-4 sm:p-5 shadow flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl shrink-0">
+            📱
+          </div>
+          <div>
+            <div class="font-extrabold text-sm sm:text-base">Install App in Phone</div>
+            <div id="installAppSubtitle" class="text-xs text-slate-300 mt-0.5">
+              Add this portal to your phone home screen for quick full-screen access.
             </div>
           </div>
-          <button type="button" id="installAppBannerBtn" onclick="triggerInstallApp()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition shrink-0">
-            📲 Install App in Phone
-          </button>
         </div>
-        <div class="text-center mb-8">
-          <h1 class="text-3xl font-black text-slate-900 tracking-tight">Assessment & Learning Portal</h1>
-          <p class="text-sm text-slate-500 mt-1">Sign in as a Student to attempt categorized exams & manage deadlines, or as Admin to manage tests & question banks.</p>
-        </div>
+        <button onclick="triggerInstallApp()" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs rounded-xl shadow transition shrink-0">
+          📲 Install App in Phone
+        </button>
+      </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <!-- Student Login Card -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
-            <div class="w-11 h-11 bg-blue-100 text-blue-700 rounded-xl flex items-center justify-center text-xl font-bold mb-4">🎓</div>
-            <h2 class="text-xl font-extrabold text-slate-900">Student Login</h2>
-            <p class="text-xs text-slate-500 mt-1 mb-6">Access assigned Olympiad, School, and Subject tests, performance analytics, and personal schedule reminders.</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+        <!-- STUDENT LOGIN -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-2xl font-bold mb-4">
+              🎓
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">Student Login</h2>
+            <p class="text-xs text-slate-500 mt-1 mb-6">Enter your registered Name and Date of Birth to access your tests.</p>
 
-            <form onsubmit="handleStudentLogin(event)" class="space-y-4">
+            <form id="studentLoginForm" onsubmit="handleStudentLogin(event)" class="space-y-4">
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Student Full Name</label>
-                <input type="text" id="loginStudentName" required placeholder="e.g., Ayandip Mahato" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Full Name</label>
+                <input type="text" id="loginStudentName" required placeholder="e.g. Ayandip Mahato" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Date of Birth</label>
-                <input type="date" id="loginStudentDob" required class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Date of Birth</label>
+                <input type="date" id="loginStudentDob" required class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
               </div>
-              <div id="studentLoginError" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 p-2.5 rounded-lg"></div>
+              <div id="studentLoginError" class="hidden text-xs font-semibold text-red-600 bg-red-50 p-2.5 rounded-lg border border-red-200"></div>
               <button type="submit" id="studentLoginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg text-sm shadow transition">
                 Login as Student →
               </button>
             </form>
           </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-400">
+            Student accounts are managed via the Admin Roster &amp; Google Sheets.
+          </div>
+        </div>
 
-          <!-- Admin Login Card -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
-            <div class="w-11 h-11 bg-slate-900 text-white rounded-xl flex items-center justify-center text-xl font-bold mb-4">🛡️</div>
-            <h2 class="text-xl font-extrabold text-slate-900">Administrator Console</h2>
-            <p class="text-xs text-slate-500 mt-1 mb-6">Edit questions directly in-portal, organize tests by Group & Subject, assign papers, and schedule deadlines.</p>
+        <!-- ADMIN LOGIN -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-slate-800 text-white flex items-center justify-center text-2xl font-bold mb-4">
+              🛡️
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">Administrator Login</h2>
+            <p class="text-xs text-slate-500 mt-1 mb-6">Manage students, question banks, test assignments, and schedules.</p>
 
-            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+            <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" class="space-y-4">
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Admin ID</label>
-                <input type="text" id="loginAdminId" required placeholder="Admin" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-slate-800 outline-none">
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Admin ID</label>
+                <input type="text" id="loginAdminId" required placeholder="Admin" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-slate-800 focus:border-slate-800 outline-none" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Password</label>
-                <input type="password" id="loginAdminPass" required placeholder="••••••••" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-slate-800 outline-none">
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Password</label>
+                <input type="password" id="loginAdminPass" required placeholder="••••••••" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-slate-800 focus:border-slate-800 outline-none" />
               </div>
-              <div id="adminLoginError" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 p-2.5 rounded-lg">
-                Invalid Admin credentials.
+              <div id="adminLoginError" class="hidden text-xs font-semibold text-red-600 bg-red-50 p-2.5 rounded-lg border border-red-200">
+                Invalid Admin ID or Password.
               </div>
               <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-lg text-sm shadow transition">
-                Access Admin Portal →
+                Login as Admin →
               </button>
             </form>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-400">
+            Full control over test assignments, question editing, and schedules.
           </div>
         </div>
       </div>
@@ -149,81 +335,81 @@
 
     <!-- SCREEN 2: ADMIN DASHBOARD -->
     <div id="adminDashboardScreen" class="screen">
-      <!-- Top Admin Bar & Navigation Tabs -->
-      <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-6 mb-6 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <h2 class="text-2xl font-extrabold text-slate-900">Administrator Control Center</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Manage students, edit question banks directly, assign categorized tests, and schedule reminders.</p>
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Administration Console</span>
+          <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Student Roster, Question Bank &amp; Schedule</h2>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button id="adminTabBtnRoster" onclick="switchAdminTab('roster')" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white shadow transition">
-            👥 Students & Assignments
+
+        <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+          <input type="url" id="googleSheetsUrlInput" placeholder="Google Apps Script Web App URL (https://script.google.com/.../exec)" class="flex-1 lg:w-80 border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none" />
+          <button onclick="saveAndSyncGoogleSheetsUrl()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow transition">
+            🔗 Save &amp; Sync
           </button>
-          <button id="adminTabBtnQuestions" onclick="switchAdminTab('questions')" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">
-            📝 Question Bank Editor
+          <button onclick="syncAllFromGoogleSheets(false)" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-lg shadow transition">
+            🔄 Sync Now
           </button>
-          <button id="adminTabBtnSchedule" onclick="switchAdminTab('schedule')" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">
-            📅 Schedule & Reminders
-          </button>
-          <button onclick="syncAllFromGoogleSheets(false)" class="px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow transition">
-            🔄 Sync All
+          <button onclick="resetAllPortalData()" class="px-3 py-2 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 font-bold text-xs rounded-lg border border-slate-300 transition">
+            🧹 Reset Cache
           </button>
         </div>
       </div>
 
-      <!-- ADMIN TAB 1: ROSTER, ASSIGNMENTS & CONNECTION -->
-      <div id="adminTabRoster" class="space-y-6">
-        <!-- Google Sheets Sync Bar -->
-        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-          <div class="flex flex-col md:flex-row gap-3 items-end">
-            <div class="flex-1 w-full">
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Google Apps Script Web App URL (/exec)</label>
-              <input type="text" id="googleSheetsUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-xs font-mono text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none">
-            </div>
-            <div class="flex gap-2">
-              <button onclick="saveAndSyncGoogleSheetsUrl()" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-bold text-xs rounded-lg shadow transition">Save & Sync</button>
-              <button onclick="resetAllPortalData()" class="px-3.5 py-2 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 font-bold text-xs rounded-lg border border-slate-300 transition">Reset Cache</button>
-            </div>
-          </div>
-        </div>
+      <div class="flex flex-wrap gap-2 mb-6">
+        <button id="adminTabBtnRoster" onclick="switchAdminTab('roster')" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white shadow transition">
+          👥 Students &amp; Assignments
+        </button>
+        <button id="adminTabBtnQuestions" onclick="switchAdminTab('questions')" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">
+          📝 Question Bank &amp; Editor
+        </button>
+        <button id="adminTabBtnSchedule" onclick="switchAdminTab('schedule')" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">
+          📅 Schedule &amp; Reminders
+        </button>
+      </div>
 
+      <!-- ADMIN TAB 1: ROSTER & ASSIGNMENTS -->
+      <div id="adminTabRoster" class="space-y-8">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Register Student -->
           <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-            <h3 class="text-base font-extrabold text-slate-900 mb-3">Register New Student</h3>
-            <form onsubmit="handleRegisterStudent(event)" class="space-y-3">
+            <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center">
+              <span class="w-6 h-6 rounded-md bg-blue-100 text-blue-600 flex items-center justify-center mr-2 text-xs font-black">+</span>
+              Register New Student
+            </h3>
+            <form onsubmit="handleRegisterStudent(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Student Full Name</label>
+                <input type="text" id="regStudentName" required placeholder="e.g. Aarav Sharma" class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Full Name</label>
-                  <input type="text" id="regStudentName" required placeholder="Student Name" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                  <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Date of Birth (Password)</label>
+                  <input type="date" id="regStudentDob" required class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
                 </div>
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Date of Birth</label>
-                  <input type="date" id="regStudentDob" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                  <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Email (Optional)</label>
+                  <input type="email" id="regStudentEmail" placeholder="student@example.com" class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
                 </div>
               </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Notification Email (Optional)</label>
-                <input type="email" id="regStudentEmail" placeholder="student@example.com" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-              </div>
-              <button type="submit" id="registerStudentBtn" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-lg text-xs shadow transition">
-                ➕ Register Student Profile
+              <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-lg text-xs uppercase tracking-wider shadow transition">
+                Add Student to Roster
               </button>
             </form>
           </div>
 
-          <!-- Assign Test Paper -->
           <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-            <h3 class="text-base font-extrabold text-slate-900 mb-3">Assign Test Paper to Student</h3>
+            <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center">
+              <span class="w-6 h-6 rounded-md bg-green-100 text-green-600 flex items-center justify-center mr-2 text-xs font-black">✓</span>
+              Assign Test Paper to Student
+            </h3>
             <div class="space-y-3">
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Select Student</label>
-                <select id="adminAssignStudent" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold"></select>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Select Student</label>
+                <select id="adminAssignStudent" class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white focus:ring-2 focus:ring-green-500 outline-none"></select>
               </div>
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Filter Group</label>
-                  <select id="adminAssignGroupFilter" onchange="populateAdminAssignPapers()" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-bold">
+                  <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Filter Group</label>
+                  <select id="adminAssignGroupFilter" onchange="populateAdminAssignPapers()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold bg-white">
                     <option value="ALL">All Groups</option>
                     <option value="Olympiad">Olympiad</option>
                     <option value="School">School</option>
@@ -231,72 +417,67 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Filter Subject</label>
-                  <select id="adminAssignSubjectFilter" onchange="populateAdminAssignPapers()" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-bold">
-                    <option value="ALL">All Subjects</option>
-                  </select>
+                  <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Filter Subject</label>
+                  <select id="adminAssignSubjectFilter" onchange="populateAdminAssignPapers()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold bg-white"></select>
                 </div>
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Select Test Paper</label>
-                <select id="adminAssignPaper" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold"></select>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Select Test Paper</label>
+                <select id="adminAssignPaper" class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white focus:ring-2 focus:ring-green-500 outline-none"></select>
               </div>
-              <button onclick="assignTestToStudent()" id="assignTestBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-lg text-xs shadow transition">
-                📌 Assign Paper to Selected Student
+              <button onclick="assignTestToStudent()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-lg text-xs uppercase tracking-wider shadow transition mt-1">
+                Assign Test Now
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Roster & Assignment Table -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-5 border-b border-slate-200 flex justify-between items-center">
-            <h3 class="font-bold text-slate-800 text-base">Student Roster & Assignment Status</h3>
+            <h3 class="font-bold text-slate-800 text-base">Student Roster &amp; Test Assignments</h3>
             <span id="totalRosterCount" class="text-xs font-bold bg-slate-100 text-slate-600 px-3 py-1 rounded-full">0 Records</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b border-slate-200 uppercase">
-                  <th class="p-4">Student</th>
+                  <th class="p-4">Student Name</th>
                   <th class="p-4">DOB</th>
                   <th class="p-4">Assigned Paper</th>
                   <th class="p-4">Group / Subject</th>
                   <th class="p-4">Status</th>
                   <th class="p-4">Main Score</th>
-                  <th class="p-4 text-center">Action</th>
+                  <th class="p-4 text-center">Quick Login</th>
                 </tr>
               </thead>
-              <tbody id="adminRosterTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+              <tbody id="adminRosterTableBody" class="divide-y divide-slate-100 text-sm font-medium text-slate-700"></tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <!-- ADMIN TAB 2: IN-PORTAL QUESTION BANK EDITOR -->
+      <!-- ADMIN TAB 2: QUESTION BANK & EDITOR -->
       <div id="adminTabQuestions" class="hidden space-y-6">
         <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-          <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4 pb-5 border-b border-slate-200">
-            <div class="flex-1 w-full">
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Select Existing Test Paper to Edit</label>
-              <div class="flex gap-2">
-                <select id="editorTestSelect" onchange="onEditorTestSelectChange()" class="flex-1 border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-bold text-slate-900"></select>
-                <button onclick="startNewTestInEditor()" class="px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-bold text-xs rounded-lg shadow whitespace-nowrap transition">
-                  ➕ Create New Test
-                </button>
-              </div>
-            </div>
+          <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+            <h3 class="text-base font-extrabold text-slate-900">Select or Create Test Paper</h3>
+            <button onclick="startNewTestInEditor()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow transition">
+              + Create Brand New Test Paper
+            </button>
           </div>
 
-          <!-- Test Metadata Bar (Group, Subject, Duration) -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-5 items-end">
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Test Name / Title</label>
-              <input type="text" id="editorTestName" placeholder="e.g., SOF IMO Mock Test - 5" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Existing Test Papers</label>
+              <select id="editorTestSelect" onchange="onEditorTestSelectChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold bg-white"></select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Group Category</label>
-              <select id="editorTestGroup" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-blue-700 bg-blue-50/40">
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Test Name</label>
+              <input type="text" id="editorTestName" placeholder="e.g. SOF IMO Mock Test - 4" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Group</label>
+              <select id="editorTestGroup" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold bg-white">
                 <option value="Olympiad">Olympiad</option>
                 <option value="School">School</option>
                 <option value="Miscellaneous">Miscellaneous</option>
@@ -304,7 +485,7 @@
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Subject</label>
-              <select id="editorTestSubject" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-emerald-700 bg-emerald-50/40">
+              <select id="editorTestSubject" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold bg-white">
                 <option value="Mathematics">Mathematics</option>
                 <option value="Science">Science</option>
                 <option value="English">English</option>
@@ -314,22 +495,22 @@
                 <option value="Computer">Computer</option>
               </select>
             </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Duration (Mins)</label>
-              <div class="flex gap-2">
-                <input type="number" id="editorTestDuration" value="40" min="5" class="w-20 border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
-                <button onclick="saveTestMetadataToSheet()" id="saveTestMetaBtn" class="flex-1 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg shadow transition">
-                  Save Meta
-                </button>
-              </div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-bold text-slate-600">Duration (Mins):</label>
+              <input type="number" id="editorTestDuration" value="40" min="1" class="w-24 border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-bold" />
             </div>
+            <button onclick="saveTestMetadataToSheet()" id="saveTestMetaBtn" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-lg shadow transition">
+              Save Meta
+            </button>
           </div>
         </div>
 
-        <!-- Add / Edit Question Form Card -->
         <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
           <div class="flex justify-between items-center mb-4">
-            <h3 class="text-base font-extrabold text-slate-900" id="qEditorFormHeading">Add / Edit Question</h3>
+            <h3 id="qEditorFormHeading" class="text-base font-extrabold text-slate-900">Add / Edit Question</h3>
             <button onclick="clearQuestionEditorForm()" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-3 py-1 bg-slate-100 rounded-lg">
               Clear / New Question
             </button>
@@ -338,26 +519,26 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 mb-4">
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Q. ID (Number)</label>
-              <input type="number" id="edQId" value="1" min="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+              <input type="number" id="edQId" value="1" min="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Section Heading</label>
-              <input type="text" id="edQSection" value="Section-A (Mathematics)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <input type="text" id="edQSection" value="Section-A (Mathematics)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Question Type</label>
-              <select id="edQType" onchange="toggleEditorOptionFields()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+              <select id="edQType" onchange="toggleEditorOptionFields()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold bg-white">
                 <option value="MCQ">MCQ</option>
                 <option value="FILL">Fill in the Blank</option>
               </select>
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">+ Marks</label>
-              <input type="number" step="0.25" id="edQPosMarks" value="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-green-700">
+              <input type="number" step="0.25" id="edQPosMarks" value="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-green-700" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">- Penalty</label>
-              <input type="number" step="0.25" id="edQNegMarks" value="0" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-red-600">
+              <input type="number" step="0.25" id="edQNegMarks" value="0" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-red-600" />
             </div>
           </div>
 
@@ -369,30 +550,30 @@
           <div id="edMcqOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Option A</label>
-              <input type="text" id="edOptA" oninput="updateEditorLivePreview()" placeholder="Option A text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <input type="text" id="edOptA" oninput="updateEditorLivePreview()" placeholder="Option A text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Option B</label>
-              <input type="text" id="edOptB" oninput="updateEditorLivePreview()" placeholder="Option B text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <input type="text" id="edOptB" oninput="updateEditorLivePreview()" placeholder="Option B text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Option C</label>
-              <input type="text" id="edOptC" oninput="updateEditorLivePreview()" placeholder="Option C text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <input type="text" id="edOptC" oninput="updateEditorLivePreview()" placeholder="Option C text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Option D</label>
-              <input type="text" id="edOptD" oninput="updateEditorLivePreview()" placeholder="Option D text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <input type="text" id="edOptD" oninput="updateEditorLivePreview()" placeholder="Option D text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Correct Answer (e.g. A, B, C, D or exact value)</label>
-              <input type="text" id="edQAnswer" placeholder="B" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-extrabold text-green-700">
+              <input type="text" id="edQAnswer" placeholder="B" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-extrabold text-green-700" />
             </div>
             <div class="lg:col-span-2">
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Inline SVG Diagram Code (Optional)</label>
-              <textarea id="edQSvg" rows="2" oninput="updateEditorLivePreview()" placeholder="<svg viewBox='0 0 200 120'>...</svg>" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono"></textarea>
+              <textarea id="edQSvg" rows="2" oninput="updateEditorLivePreview()" placeholder="&lt;svg viewBox='0 0 200 120'&gt;...&lt;/svg&gt;" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono"></textarea>
             </div>
           </div>
 
@@ -401,7 +582,6 @@
             <textarea id="edQExplanation" rows="2" placeholder="Explain how to solve this question..." class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm"></textarea>
           </div>
 
-          <!-- Live MathJax & SVG Preview Box -->
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-5">
             <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Live Rendered Preview</div>
             <div id="edLivePreview" class="text-sm text-slate-800 math-text min-h-[36px]">Type above to preview rendered LaTeX and SVG...</div>
@@ -414,7 +594,6 @@
           </div>
         </div>
 
-        <!-- Existing Questions List for Selected Test -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-5 border-b border-slate-200 flex justify-between items-center">
             <h3 class="font-bold text-slate-800 text-base">Questions in Selected Paper</h3>
@@ -431,11 +610,11 @@
           <form onsubmit="handleCreateScheduleEvent(event, 'ADMIN')" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="sm:col-span-2">
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Event / Deadline Title</label>
-              <input type="text" id="adminEvtTitle" required placeholder="e.g., SOF IMO Mock Test - 5 Window / Science Project" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold">
+              <input type="text" id="adminEvtTitle" required placeholder="e.g., SOF IMO Mock Test - 5 Window / Science Project" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Category</label>
-              <select id="adminEvtType" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+              <select id="adminEvtType" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold bg-white">
                 <option value="TEST">Scheduled Test</option>
                 <option value="PROJECT">Project Deadline</option>
                 <option value="REMINDER">General Reminder</option>
@@ -443,25 +622,25 @@
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Assign To</label>
-              <select id="adminEvtTargetStudent" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+              <select id="adminEvtTargetStudent" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold bg-white">
                 <option value="ALL">All Students</option>
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Due Date & Time</label>
-              <input type="datetime-local" id="adminEvtDueDate" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold">
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Due Date &amp; Time</label>
+              <input type="datetime-local" id="adminEvtDueDate" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Notification Email (GitHub CRON)</label>
-              <input type="email" id="adminEvtEmail" placeholder="recipient@example.com" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <input type="email" id="adminEvtEmail" placeholder="recipient@example.com" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Notes / Instructions</label>
-              <input type="text" id="adminEvtNotes" placeholder="Syllabus, submission rules, or study notes..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <input type="text" id="adminEvtNotes" placeholder="Syllabus, submission rules, or study notes..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </div>
             <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
               <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow transition">
-                📅 Publish Schedule & Queue Notification
+                📅 Publish Schedule &amp; Queue Notification
               </button>
             </div>
           </form>
@@ -469,7 +648,7 @@
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-5 border-b border-slate-200 flex justify-between items-center">
-            <h3 class="font-bold text-slate-800 text-base">All Scheduled Tests, Deadlines & Reminders</h3>
+            <h3 class="font-bold text-slate-800 text-base">All Scheduled Tests, Deadlines &amp; Reminders</h3>
             <span class="text-xs text-slate-500">Automated email reminders trigger within 24h via GitHub Actions</span>
           </div>
           <div id="adminEventsListContainer" class="divide-y divide-slate-100"></div>
@@ -479,7 +658,6 @@
 
     <!-- SCREEN 3: STUDENT DASHBOARD -->
     <div id="studentDashboardScreen" class="screen">
-      <!-- Profile Banner -->
       <div class="bg-white rounded-xl border border-slate-200 p-6 mb-6 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div class="flex items-center space-x-4">
           <div id="studentAvatarInitials" class="w-14 h-14 rounded-2xl bg-blue-600 text-white font-black text-xl flex items-center justify-center shadow">AM</div>
@@ -507,21 +685,18 @@
         </div>
       </div>
 
-      <!-- Student Main Section Switcher: Tests vs Schedule & Reminders -->
       <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
         <div class="flex gap-2">
           <button id="stuViewTabTests" onclick="switchStudentViewTab('tests')" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white shadow transition">
             📚 My Assigned Tests
           </button>
           <button id="stuViewTabSchedule" onclick="switchStudentViewTab('schedule')" class="px-4 py-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition">
-            ⏰ Schedule, Deadlines & Reminders <span id="stuUpcomingBadge" class="ml-1 px-1.5 py-0.5 text-[10px] bg-amber-100 text-amber-800 rounded-full">0</span>
+            ⏰ Schedule, Deadlines &amp; Reminders <span id="stuUpcomingBadge" class="ml-1 px-1.5 py-0.5 text-[10px] bg-amber-100 text-amber-800 rounded-full">0</span>
           </button>
         </div>
       </div>
 
-      <!-- STUDENT VIEW 1: GROUP & SUBJECT SORTED TESTS -->
       <div id="studentTestsSection">
-        <!-- Group Tabs (Olympiad, School, Miscellaneous) -->
         <div class="bg-white rounded-xl border border-slate-200 p-4 mb-5 shadow-sm space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2" id="studentGroupFilterBar">
@@ -533,7 +708,6 @@
             </div>
           </div>
 
-          <!-- Subject Sub-Filter Pills -->
           <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100" id="studentSubjectFilterBar">
             <span class="text-xs font-bold text-slate-500 uppercase mr-1">Subject:</span>
             <button onclick="setStudentSubjectFilter('ALL')" data-subject="ALL" class="stu-sub-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-white">All Subjects</button>
@@ -550,13 +724,12 @@
         <div id="studentAssignedTestsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
       </div>
 
-      <!-- STUDENT VIEW 2: PERSONAL & ASSIGNED SCHEDULE / REMINDERS -->
       <div id="studentScheduleSection" class="hidden space-y-6">
         <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
           <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
             <div>
               <h3 class="text-base font-extrabold text-slate-900">Add Personal Deadline or Study Reminder</h3>
-              <p class="text-xs text-slate-500">Set project deadlines, revision targets, or exam reminders with email & browser alerts.</p>
+              <p class="text-xs text-slate-500">Set project deadlines, revision targets, or exam reminders with email &amp; browser alerts.</p>
             </div>
             <button onclick="requestBrowserNotificationPermission()" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-xs font-bold transition">
               🔔 Enable Browser Alerts
@@ -566,31 +739,31 @@
           <form onsubmit="handleCreateScheduleEvent(event, 'STUDENT')" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Task / Project / Reminder Title</label>
-              <input type="text" id="stuEvtTitle" required placeholder="e.g., Complete Number Theory Worksheet / Computer Project" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold">
+              <input type="text" id="stuEvtTitle" required placeholder="e.g., Complete Number Theory Worksheet / Computer Project" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Type</label>
-              <select id="stuEvtType" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+              <select id="stuEvtType" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold bg-white">
                 <option value="PROJECT">Project Deadline</option>
                 <option value="REMINDER">Study Reminder</option>
                 <option value="TEST">Practice Test Goal</option>
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Due Date & Time</label>
-              <input type="datetime-local" id="stuEvtDueDate" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold">
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Due Date &amp; Time</label>
+              <input type="datetime-local" id="stuEvtDueDate" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Reminder Email (Optional - Sent by GitHub Actions)</label>
-              <input type="email" id="stuEvtEmail" placeholder="your-email@example.com" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <input type="email" id="stuEvtEmail" placeholder="your-email@example.com" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Notes</label>
-              <input type="text" id="stuEvtNotes" placeholder="Chapters to revise or submission checklist..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <input type="text" id="stuEvtNotes" placeholder="Chapters to revise or submission checklist..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </div>
             <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
               <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow transition">
-                ⏰ Save Deadline & Reminder
+                ⏰ Save Deadline &amp; Reminder
               </button>
             </div>
           </form>
@@ -598,7 +771,7 @@
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-5 border-b border-slate-200">
-            <h3 class="font-bold text-slate-800 text-base">Upcoming Schedule, Deadlines & Reminders</h3>
+            <h3 class="font-bold text-slate-800 text-base">Upcoming Schedule, Deadlines &amp; Reminders</h3>
           </div>
           <div id="studentEventsListContainer" class="divide-y divide-slate-100"></div>
         </div>
@@ -658,11 +831,11 @@
                 <span id="qText">Question text loading...</span>
               </div>
 
-              <div id="mcqOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6"></div>
+              <div id="mcqOptions" class="adaptive-options-grid cols-2 mt-6"></div>
 
               <div id="fillOption" class="hidden mt-6 bg-slate-50 p-5 rounded-xl border border-slate-200">
                 <label for="fillVal" class="block font-bold text-slate-700 text-sm mb-2">Enter Your Answer:</label>
-                <input type="text" id="fillVal" placeholder="Type answer here..." oninput="recordFillAnswer()" class="w-full max-w-md bg-white border border-slate-300 rounded-lg px-4 py-3 text-base font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm">
+                <input type="text" id="fillVal" placeholder="Type answer here..." oninput="recordFillAnswer()" class="w-full max-w-md bg-white border border-slate-300 rounded-lg px-4 py-3 text-base font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm" />
               </div>
             </div>
 
@@ -824,7 +997,7 @@
       <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex justify-between items-center">
         <div>
           <h2 class="text-xl font-bold text-slate-900">Solutions Portal</h2>
-          <p class="text-xs text-slate-500">Step-by-step explanations & detailed key</p>
+          <p class="text-xs text-slate-500">Step-by-step explanations &amp; detailed key</p>
         </div>
         <button onclick="showDashboard()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-lg border border-slate-300 transition">
           ← Back to Result Summary
@@ -898,6 +1071,21 @@
     </div>
   </div>
 
+  <!-- INSTALL APP INSTRUCTIONS MODAL -->
+  <div class="modal-overlay" id="installGuideModal">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 m-4">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-extrabold text-slate-900">📲 Install App in Phone</h3>
+        <button onclick="closeInstallGuideModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <p id="installGuideIntro" class="text-xs text-slate-600 mb-4">Follow the steps below to add this app to your phone's home screen:</p>
+      <ol id="installGuideSteps" class="list-decimal pl-5 space-y-2 text-xs text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-5"></ol>
+      <button onclick="closeInstallGuideModal()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg transition">
+        Got It
+      </button>
+    </div>
+  </div>
+
   <script>
     const SUBJECT_LIST = [
       "Mathematics",
@@ -940,6 +1128,42 @@
     let selectedAttemptIdx = 0;
     let selectedStudentGroup = "ALL";
     let selectedStudentSubject = "ALL";
+
+    function sanitizeLatexForRender(raw) {
+      if (!raw) return "";
+      let s = String(raw);
+      s = s.replace(/\bifrac\b/gi, "\\frac");
+      s = s.replace(/\$\s*\\P\s*=/g, "$P =");
+      s = s.replace(/=\s*\\frac\{5\}\{3\}S(?=\s*\$)/g, "=\\frac{5}{3}$");
+      s = s.replace(/\$\$/g, "$");
+      return s;
+    }
+
+    function getAdaptiveOptionColumns(options) {
+      const list = Array.isArray(options) ? options.filter(Boolean) : [];
+      if (list.length === 0) return "cols-1";
+      const plainTexts = list.map(o => String(o).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+      const hasComplexMathOrSvg = list.some(o =>
+        /<svg/i.test(o) || /\\frac|\\sqrt|\\sum|\\int|\\left|\\right|\\begin/i.test(o) || o.length > 36
+      );
+      if (hasComplexMathOrSvg) return "cols-1";
+
+      const maxLen = Math.max(...plainTexts.map(t => t.length));
+      if (maxLen <= 12 && list.length <= 4) return "cols-4";
+      if (maxLen <= 28) return "cols-2";
+      return "cols-1";
+    }
+
+    function buildPdfOptionsHtml(options) {
+      const list = Array.isArray(options) ? options.filter(Boolean) : [];
+      if (list.length === 0) return "";
+      const colClass = getAdaptiveOptionColumns(list);
+      return `
+        <div class="pdf-options-grid ${colClass}">
+          ${list.map(opt => `<div class="pdf-opt-cell math-text">${sanitizeLatexForRender(opt)}</div>`).join("")}
+        </div>
+      `;
+    }
 
     function formatCleanDate(rawDate) {
       if (!rawDate) return "";
@@ -1093,23 +1317,24 @@
               questions: []
             };
           }
-          let fullText = (q.question_text || "").toString().replace(/\r?\n/g, "<br>");
+          const cleanRawQ = sanitizeLatexForRender((q.question_text || "").toString());
+          let fullText = cleanRawQ.replace(/\r?\n/g, "<br>");
           const rawSvg = (q.svg_code || "").toString().replace(/<br\s*\/?>/gi, "\n").trim();
           if (rawSvg !== "") {
-            fullText += `<div class="svg-diagram-box" style="text-align:center; margin:15px 0; overflow-x:auto;">${rawSvg}</div>`;
+            fullText += `<div class="svg-diagram-box">${rawSvg}</div>`;
           }
           grouped[paperId].questions.push({
             id: parseInt(q.q_id || (idx + 1)),
             section: (q.section || "General").toString().trim(),
             type: (q.type || "MCQ").toString().trim(),
-            rawText: (q.question_text || "").toString(),
+            rawText: cleanRawQ,
             rawSvg: rawSvg,
             text: fullText,
-            rawOptions: [q.option_a || "", q.option_b || "", q.option_c || "", q.option_d || ""],
+            rawOptions: [q.option_a || "", q.option_b || "", q.option_c || "", q.option_d || ""].map(sanitizeLatexForRender),
             options: [q.option_a, q.option_b, q.option_c, q.option_d]
               .map((val, oIdx) => {
                 if (val === undefined || val === null) return "";
-                const raw = val.toString().trim();
+                const raw = sanitizeLatexForRender(val.toString().trim());
                 if (!raw) return "";
                 const label = String.fromCharCode(65 + oIdx) + ")";
                 if (/^[A-Da-d][).:]/.test(raw) || /^\([A-Da-d]\)/.test(raw)) return raw;
@@ -1117,7 +1342,7 @@
               })
               .filter(Boolean),
             answer: (q.correct_ans || "").toString().trim(),
-            solution: (q.explanation || q.solution_text || "No explanation provided.").toString(),
+            solution: sanitizeLatexForRender((q.explanation || q.solution_text || "No explanation provided.").toString()),
             positiveMarks: q.positive_marks !== undefined && q.positive_marks !== "" ? parseFloat(q.positive_marks) : 1,
             negativeMarks: q.negative_marks !== undefined && q.negative_marks !== "" ? parseFloat(q.negative_marks) : 0
           });
@@ -1441,7 +1666,6 @@
       }
     }
 
-    // AUTHENTICATION & NAVIGATION
     function showAuthLanding() {
       appState.currentSession = null;
       saveAppState();
@@ -1565,7 +1789,6 @@
       }
     }
 
-    // ADMIN TABS
     function switchAdminTab(tab) {
       const tabs = ["roster", "questions", "schedule"];
       tabs.forEach(t => {
@@ -1624,7 +1847,7 @@
         const pGroup = (p.group || "Miscellaneous").toLowerCase();
         const pSub = (p.subject || "General").toLowerCase();
         if ((gFilter === "all" || pGroup === gFilter) && (sFilter === "all" || pSub === sFilter)) {
-          sel.innerHTML += `<option value="${p.id}">[${p.group || "Misc"} • ${p.subject || "General"}] ${p.title}</option>`;
+          sel.innerHTML += `<option value="${p.id}">[${p.group || "Misc"} • ${p.subject || "General"}] ${escapeHtmlText(p.title)}</option>`;
         }
       });
     }
@@ -1722,7 +1945,6 @@
       alert("Test assigned!");
     }
 
-    // IN-PORTAL QUESTION BANK EDITOR LOGIC
     function populateEditorTestDropdown() {
       const sel = document.getElementById("editorTestSelect");
       if (!sel) return;
@@ -1785,19 +2007,20 @@
     function updateEditorLivePreview() {
       const previewEl = document.getElementById("edLivePreview");
       if (!previewEl) return;
-      const qText = document.getElementById("edQText").value.replace(/\n/g, "<br>");
+      const qText = sanitizeLatexForRender(document.getElementById("edQText").value).replace(/\n/g, "<br>");
       const svg = document.getElementById("edQSvg").value.trim();
       const opts = [
         document.getElementById("edOptA").value,
         document.getElementById("edOptB").value,
         document.getElementById("edOptC").value,
         document.getElementById("edOptD").value
-      ].filter(Boolean);
+      ].filter(Boolean).map(sanitizeLatexForRender);
 
+      const colClass = getAdaptiveOptionColumns(opts);
       previewEl.innerHTML = `
         <div class="font-semibold mb-2">${qText || "<span class='text-slate-400'>Question preview...</span>"}</div>
-        ${svg ? `<div class="my-2 flex justify-center">${svg}</div>` : ""}
-        ${opts.length > 0 ? `<div class="grid grid-cols-2 gap-2 text-xs mt-2">${opts.map((o, i) => `<div class="p-2 bg-white border rounded">${String.fromCharCode(65 + i)}) ${o}</div>`).join("")}</div>` : ""}
+        ${svg ? `<div class="svg-diagram-box">${svg}</div>` : ""}
+        ${opts.length > 0 ? `<div class="adaptive-options-grid ${colClass} text-xs mt-2">${opts.map((o, i) => `<div class="p-2 bg-white border rounded">${String.fromCharCode(65 + i)}) ${o}</div>`).join("")}</div>` : ""}
       `;
       if (window.MathJax && window.MathJax.typesetPromise) {
         MathJax.typesetPromise([previewEl]);
@@ -1888,14 +2111,14 @@
       const type = document.getElementById("edQType").value;
       const posMarks = parseFloat(document.getElementById("edQPosMarks").value) || 1;
       const negMarks = parseFloat(document.getElementById("edQNegMarks").value) || 0;
-      const rawText = document.getElementById("edQText").value.trim();
-      const optA = document.getElementById("edOptA").value.trim();
-      const optB = document.getElementById("edOptB").value.trim();
-      const optC = document.getElementById("edOptC").value.trim();
-      const optD = document.getElementById("edOptD").value.trim();
+      const rawText = sanitizeLatexForRender(document.getElementById("edQText").value.trim());
+      const optA = sanitizeLatexForRender(document.getElementById("edOptA").value.trim());
+      const optB = sanitizeLatexForRender(document.getElementById("edOptB").value.trim());
+      const optC = sanitizeLatexForRender(document.getElementById("edOptC").value.trim());
+      const optD = sanitizeLatexForRender(document.getElementById("edOptD").value.trim());
       const answer = document.getElementById("edQAnswer").value.trim();
       const svgCode = document.getElementById("edQSvg").value.trim();
-      const explanation = document.getElementById("edQExplanation").value.trim();
+      const explanation = sanitizeLatexForRender(document.getElementById("edQExplanation").value.trim());
 
       if (!testName || !rawText || !answer) {
         return alert("Please enter Test Name, Question Text, and Correct Answer.");
@@ -1924,7 +2147,7 @@
 
       let fullText = rawText.replace(/\r?\n/g, "<br>");
       if (svgCode) {
-        fullText += `<div class="svg-diagram-box" style="text-align:center; margin:15px 0; overflow-x:auto;">${svgCode}</div>`;
+        fullText += `<div class="svg-diagram-box">${svgCode}</div>`;
       }
 
       const qObj = {
@@ -2056,7 +2279,6 @@
       }
     }
 
-    // COLLABORATIVE SCHEDULER & REMINDERS (ADMIN + STUDENT)
     async function handleCreateScheduleEvent(e, role) {
       e.preventDefault();
       const isAdmin = role === "ADMIN";
@@ -2210,7 +2432,6 @@
       });
     }
 
-    // STUDENT DASHBOARD: GROUP & SUBJECT SORTING + TESTS
     function switchStudentViewTab(tab) {
       const isTests = tab === "tests";
       document.getElementById("studentTestsSection").classList.toggle("hidden", !isTests);
@@ -2344,7 +2565,6 @@
       renderStudentDashboard();
     }
 
-    // EXAM EXECUTION
     function prepareExamStart(paperId) {
       activePaper = TEST_PAPERS[paperId];
       const student = appState.students.find(s => s.id === appState.currentSession.studentId);
@@ -2390,7 +2610,7 @@
 
       const q = activePaper.questions[idx];
       document.getElementById("qNum").innerText = q.id + ".";
-      document.getElementById("qText").innerHTML = q.text || "";
+      document.getElementById("qText").innerHTML = sanitizeLatexForRender(q.text || "");
       document.getElementById("sectionHeading").innerText = q.section;
       document.getElementById("qProgressBadge").innerText = `Question ${idx + 1} of ${activePaper.questions.length}`;
 
@@ -2400,13 +2620,15 @@
       if (q.type === "MCQ") {
         mcqBox.classList.remove("hidden");
         fillBox.classList.add("hidden");
+        const colClass = getAdaptiveOptionColumns(q.options);
+        mcqBox.className = `adaptive-options-grid ${colClass} mt-6`;
         mcqBox.innerHTML = q.options.map((opt, oIdx) => {
           const val = String.fromCharCode(65 + oIdx);
           const checked = ass.userAnswers[q.id] === val ? "checked" : "";
           return `
-            <label class="flex items-center p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50/50 cursor-pointer transition">
-              <input type="radio" name="optRadio" value="${val}" ${checked} onchange="recordMcqAnswer('${val}')" class="w-4 h-4 text-blue-600 mr-3">
-              <span class="text-sm font-semibold text-slate-800 math-text">${opt}</span>
+            <label class="flex items-center p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50/50 cursor-pointer transition">
+              <input type="radio" name="optRadio" value="${val}" ${checked} onchange="recordMcqAnswer('${val}')" class="w-4 h-4 text-blue-600 mr-2.5 shrink-0" />
+              <span class="text-sm font-semibold text-slate-800 math-text">${sanitizeLatexForRender(opt)}</span>
             </label>`;
         }).join("");
       } else {
@@ -2801,7 +3023,7 @@
       const userAns = answersMap[q.id] !== undefined ? answersMap[q.id] : answersMap[String(q.id)];
 
       document.getElementById("solQNum").innerText = q.id + ".";
-      document.getElementById("solQText").innerHTML = q.text;
+      document.getElementById("solQText").innerHTML = sanitizeLatexForRender(q.text);
       document.getElementById("solPartTitle").innerText = `${q.section} (${rec ? rec.label : "Main-Test"})`;
 
       const badge = document.getElementById("solBadge");
@@ -2818,7 +3040,7 @@
 
       document.getElementById("solUserAns").innerText = (userAns && String(userAns).trim() !== "") ? userAns : "Not Attempted";
       document.getElementById("solCorrectAns").innerText = q.answer;
-      document.getElementById("solExplanation").innerHTML = (q.solution || "").toString().replace(/\r?\n/g, "<br>");
+      document.getElementById("solExplanation").innerHTML = sanitizeLatexForRender((q.solution || "").toString().replace(/\r?\n/g, "<br>"));
 
       renderSolPalette();
       if (window.MathJax && window.MathJax.typesetPromise) {
@@ -2826,37 +3048,91 @@
       }
     }
 
-    // PDF EXPORT HELPERS
+    // Element-aware PDF export so individual question/row blocks are not sliced mid-element across pages
     async function renderElementToPDF(htmlContent, filename) {
+      const marginMm = 15;
+      const pageWidthMm = 210;
+      const pageHeightMm = 297;
+      const printableWidthMm = pageWidthMm - marginMm * 2;
+      const printableHeightMm = pageHeightMm - marginMm * 2;
+
       const host = document.createElement("div");
       host.style.position = "fixed";
       host.style.left = "-10000px";
       host.style.top = "0";
-      host.style.width = "186mm";
+      host.style.width = `${printableWidthMm}mm`;
       host.style.background = "#ffffff";
+      host.style.padding = "0";
+
       const container = document.createElement("div");
       container.className = "pdf-export-root";
       container.innerHTML = htmlContent;
       host.appendChild(container);
       document.body.appendChild(host);
+
       try {
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const canvas = await html2canvas(container, { scale: 2, backgroundColor: "#ffffff" });
-        const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
-        const imgWidth = 186;
-        const pageHeight = 273;
-        const imgHeight = (canvas.height * imgWidth) / canvas.width;
-        let heightLeft = imgHeight;
-        let position = 12;
-        const imgData = canvas.toDataURL("image/jpeg", 0.96);
-        pdf.addImage(imgData, "JPEG", 12, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-        while (heightLeft > 0) {
-          position = heightLeft - imgHeight + 12;
-          pdf.addPage();
-          pdf.addImage(imgData, "JPEG", 12, position, imgWidth, imgHeight);
-          heightLeft -= pageHeight;
+        if (window.MathJax && window.MathJax.typesetPromise) {
+          await MathJax.typesetPromise([container]);
         }
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        const canvas = await html2canvas(container, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          windowWidth: container.scrollWidth
+        });
+
+        const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+        const imgWidthMm = printableWidthMm;
+        const imgHeightMm = (canvas.height * imgWidthMm) / canvas.width;
+
+        if (imgHeightMm <= printableHeightMm) {
+          pdf.addImage(canvas.toDataURL("image/jpeg", 0.96), "JPEG", marginMm, marginMm, imgWidthMm, imgHeightMm);
+        } else {
+          const pxPerMm = canvas.height / imgHeightMm;
+          const pageSlicePx = Math.floor(printableHeightMm * pxPerMm);
+          const blocks = Array.from(container.querySelectorAll(".pdf-q-item, tr"));
+          const topEdgesPx = blocks.map(el => Math.round(el.offsetTop * pxPerMm));
+          const bottomEdgesPx = blocks.map(el => Math.round((el.offsetTop + el.offsetHeight) * pxPerMm));
+
+          let startY = 0;
+          let pageIdx = 0;
+          while (startY < canvas.height) {
+            let endY = Math.min(startY + pageSlicePx, canvas.height);
+            if (endY < canvas.height) {
+              // If endY cuts through a block, snap back to that block's top edge when possible
+              for (let i = 0; i < blocks.length; i++) {
+                if (topEdgesPx[i] > startY && topEdgesPx[i] < endY && bottomEdgesPx[i] > endY) {
+                  if (topEdgesPx[i] - startY > pageSlicePx * 0.25) {
+                    endY = topEdgesPx[i];
+                  }
+                  break;
+                }
+              }
+              const safeBottoms = bottomEdgesPx.filter(b => b > startY + pageSlicePx * 0.45 && b <= endY);
+              if (safeBottoms.length > 0 && endY === Math.min(startY + pageSlicePx, canvas.height)) {
+                endY = safeBottoms[safeBottoms.length - 1];
+              }
+            }
+            const sliceHeightPx = Math.max(1, endY - startY);
+            const sliceCanvas = document.createElement("canvas");
+            sliceCanvas.width = canvas.width;
+            sliceCanvas.height = sliceHeightPx;
+            const sCtx = sliceCanvas.getContext("2d");
+            sCtx.fillStyle = "#ffffff";
+            sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+            sCtx.drawImage(canvas, 0, startY, canvas.width, sliceHeightPx, 0, 0, canvas.width, sliceHeightPx);
+
+            if (pageIdx > 0) pdf.addPage();
+            const sliceHeightMm = sliceHeightPx / pxPerMm;
+            pdf.addImage(sliceCanvas.toDataURL("image/jpeg", 0.96), "JPEG", marginMm, marginMm, imgWidthMm, sliceHeightMm);
+
+            startY = endY;
+            pageIdx++;
+          }
+        }
+
         pdf.save(filename);
       } finally {
         if (host.parentNode) host.parentNode.removeChild(host);
@@ -2866,14 +3142,14 @@
     async function generateQuestionPaperPDF() {
       if (!activePaper) return;
       const html = `
-        <div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:12px;">
-          <h1 style="font-size:15pt;margin:0;">${escapeHtmlText(activePaper.title)}</h1>
-          <p style="font-size:9pt;color:#475569;margin:4px 0 0;">${escapeHtmlText(activePaper.group || "")} • ${escapeHtmlText(activePaper.subject || "")} | Duration: ${activePaper.durationMinutes} Mins</p>
+        <div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:14px;">
+          <h1 style="font-size:15pt;margin:0;font-weight:800;">${escapeHtmlText(activePaper.title)}</h1>
+          <p style="font-size:9pt;color:#475569;margin:4px 0 0;">${escapeHtmlText(activePaper.group || "")} • ${escapeHtmlText(activePaper.subject || "")} | Duration: ${activePaper.durationMinutes} Mins | Max Marks: ${activePaper.totalMarks}</p>
         </div>
         ${activePaper.questions.map(q => `
           <div class="pdf-q-item">
-            <div style="font-size:10pt;"><b>Q${q.id}.</b> ${q.text}</div>
-            ${Array.isArray(q.options) ? `<div style="padding-left:14px;font-size:9.5pt;margin-top:4px;">${q.options.map(o => `<div>${o}</div>`).join("")}</div>` : ""}
+            <div class="pdf-q-stem math-text"><b>Q${q.id}.</b> ${sanitizeLatexForRender(q.text)}</div>
+            ${Array.isArray(q.options) && q.options.length > 0 ? buildPdfOptionsHtml(q.options) : ""}
           </div>
         `).join("")}
       `;
@@ -2887,12 +3163,12 @@
       const rec = getSelectedAttemptRecord(ass);
       const stats = getEffectiveAttemptStats(activePaper, rec);
       const html = `
-        <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:12px;">
-          <h1 style="font-size:15pt;margin:0;">${escapeHtmlText(activePaper.title)} — Performance Report</h1>
+        <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:14px;">
+          <h1 style="font-size:15pt;margin:0;font-weight:800;">${escapeHtmlText(activePaper.title)} — Performance Report</h1>
           <p style="font-size:9.5pt;margin:4px 0 0;">Candidate: <b>${escapeHtmlText(student?.name || "Student")}</b> | Attempt: <b>${escapeHtmlText(rec?.label || "Main-Test")}</b> | Score: <b>${stats.totalScore} / ${activePaper.totalMarks}</b> | Accuracy: <b>${stats.overallAccuracy}%</b></p>
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:9pt;">
-          <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:6px;">Q.No</th><th style="border:1px solid #cbd5e1;padding:6px;">Marked</th><th style="border:1px solid #cbd5e1;padding:6px;">Key</th></tr></thead>
+          <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Q.No</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Marked</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Key</th></tr></thead>
           <tbody>
             ${activePaper.questions.map(q => {
               const ans = rec?.userAnswers?.[q.id] || "-";
@@ -3070,23 +3346,10 @@
       if (modal) modal.classList.remove("active");
     }
 
-    window.onload = function() { setupPwaManifestAndServiceWorker(); initPortal(); };
+    window.onload = function() {
+      setupPwaManifestAndServiceWorker();
+      initPortal();
+    };
   </script>
-
-  <!-- INSTALL APP INSTRUCTIONS MODAL (FOR iOS / BROWSERS WITHOUT PROMPT) -->
-  <div class="modal-overlay" id="installGuideModal">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 m-4">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-extrabold text-slate-900">📲 Install App in Phone</h3>
-        <button onclick="closeInstallGuideModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
-      </div>
-      <p id="installGuideIntro" class="text-xs text-slate-600 mb-4">Follow the steps below to add this app to your phone's home screen:</p>
-      <ol id="installGuideSteps" class="list-decimal pl-5 space-y-2 text-xs text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-5"></ol>
-      <button onclick="closeInstallGuideModal()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg transition">
-        Got It
-      </button>
-    </div>
-  </div>
-
 </body>
 </html>
