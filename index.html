@@ -1,0 +1,3092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Educational Test & Assessment Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .screen { display: none; opacity: 0; transition: opacity 0.2s ease-in-out; }
+    .screen.active { display: block; opacity: 1; }
+    .palette-btn { width: 38px; height: 38px; border-radius: 8px; font-weight: 700; font-size: 13px; border: 1px solid #cbd5e1; background: #fff; color: #334155; transition: all 0.15s; }
+    .palette-btn:hover { background: #f1f5f9; }
+    .palette-btn.active { ring: 2px; border: 2px solid #2563eb; }
+    .palette-btn.answered { background: #16a34a; color: #fff; border-color: #15803d; }
+    .palette-btn.unanswered { background: #ef4444; color: #fff; border-color: #dc2626; }
+    .palette-btn.review { background: #f59e0b; color: #fff; border-color: #d97706; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 50; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+    .modal-overlay.active { display: flex; }
+    .math-text svg { max-width: 100%; height: auto; display: inline-block; }
+    .pdf-export-root { font-family: Arial, Helvetica, sans-serif; color: #0f172a; line-height: 1.45; }
+    .pdf-q-item { margin-bottom: 11px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
+    .pdf-math-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: 0.85em; line-height: 1.05; margin: 0 2px; }
+    .pdf-math-frac > span:first-child { border-bottom: 1px solid #0f172a; padding: 0 2px; }
+  </style>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Olympiad Portal" />
+  <link rel="apple-touch-icon" sizes="192x192" id="pwaAppleTouchIcon" href="icon-192.png" />
+  <link rel="manifest" id="pwaManifestLink" href="manifest.json" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center font-black text-lg shadow">Σ</div>
+        <div>
+          <div class="font-extrabold text-base sm:text-lg tracking-tight leading-tight">Educational Test & Assessment Portal</div>
+          <div class="text-[11px] text-slate-400 font-medium">National & International Olympiad & Academic LMS</div>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <span id="sheetSyncStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Ready</span>
+        <div id="headerUserSession" class="hidden flex items-center space-x-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+          <span class="text-xs text-slate-400">Session:</span>
+          <span id="headerSessionName" class="text-xs font-bold text-blue-400">User</span>
+          <select id="headerQuickStudentSwitch" onchange="impersonateStudentFromHeader(this.value)" class="hidden bg-slate-900 text-white text-xs border border-slate-600 rounded px-2 py-0.5 ml-2"></select>
+          <button onclick="logoutSession()" class="ml-2 px-2.5 py-1 bg-slate-700 hover:bg-red-600 text-white text-xs font-bold rounded transition">Logout 🚪</button>
+        </div>
+        <button id="installAppHeaderBtn" onclick="triggerInstallApp()" class="hidden px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition items-center gap-1.5 shadow">
+          📲 Install App in Phone
+        </button>
+        <button id="headerPortalSwitchBtn" onclick="showAuthLanding()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition">
+          Portal Login
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- SCREEN 1: AUTHENTICATION LANDING -->
+    <div id="authLandingScreen" class="screen active">
+      <div class="max-w-4xl mx-auto mt-6">
+        <div id="installAppLandingBanner" class="mb-6 bg-slate-900 text-white rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border border-slate-800 shadow">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-xl">📲</div>
+            <div>
+              <div class="text-sm font-extrabold">Install App in Phone</div>
+              <div id="installAppSubtitle" class="text-xs text-slate-300">Add this portal to your home screen for quick full-screen access and reminders.</div>
+            </div>
+          </div>
+          <button type="button" id="installAppBannerBtn" onclick="triggerInstallApp()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition shrink-0">
+            📲 Install App in Phone
+          </button>
+        </div>
+        <div class="text-center mb-8">
+          <h1 class="text-3xl font-black text-slate-900 tracking-tight">Assessment & Learning Portal</h1>
+          <p class="text-sm text-slate-500 mt-1">Sign in as a Student to attempt categorized exams & manage deadlines, or as Admin to manage tests & question banks.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Student Login Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+            <div class="w-11 h-11 bg-blue-100 text-blue-700 rounded-xl flex items-center justify-center text-xl font-bold mb-4">🎓</div>
+            <h2 class="text-xl font-extrabold text-slate-900">Student Login</h2>
+            <p class="text-xs text-slate-500 mt-1 mb-6">Access assigned Olympiad, School, and Subject tests, performance analytics, and personal schedule reminders.</p>
+
+            <form onsubmit="handleStudentLogin(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Student Full Name</label>
+                <input type="text" id="loginStudentName" required placeholder="e.g., Ayandip Mahato" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Date of Birth</label>
+                <input type="date" id="loginStudentDob" required class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+              </div>
+              <div id="studentLoginError" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 p-2.5 rounded-lg"></div>
+              <button type="submit" id="studentLoginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg text-sm shadow transition">
+                Login as Student →
+              </button>
+            </form>
+          </div>
+
+          <!-- Admin Login Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+            <div class="w-11 h-11 bg-slate-900 text-white rounded-xl flex items-center justify-center text-xl font-bold mb-4">🛡️</div>
+            <h2 class="text-xl font-extrabold text-slate-900">Administrator Console</h2>
+            <p class="text-xs text-slate-500 mt-1 mb-6">Edit questions directly in-portal, organize tests by Group & Subject, assign papers, and schedule deadlines.</p>
+
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Admin ID</label>
+                <input type="text" id="loginAdminId" required placeholder="Admin" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-slate-800 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Password</label>
+                <input type="password" id="loginAdminPass" required placeholder="••••••••" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-slate-800 outline-none">
+              </div>
+              <div id="adminLoginError" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 p-2.5 rounded-lg">
+                Invalid Admin credentials.
+              </div>
+              <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-lg text-sm shadow transition">
+                Access Admin Portal →
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: ADMIN DASHBOARD -->
+    <div id="adminDashboardScreen" class="screen">
+      <!-- Top Admin Bar & Navigation Tabs -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Administrator Control Center</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Manage students, edit question banks directly, assign categorized tests, and schedule reminders.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="adminTabBtnRoster" onclick="switchAdminTab('roster')" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white shadow transition">
+            👥 Students & Assignments
+          </button>
+          <button id="adminTabBtnQuestions" onclick="switchAdminTab('questions')" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">
+            📝 Question Bank Editor
+          </button>
+          <button id="adminTabBtnSchedule" onclick="switchAdminTab('schedule')" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition">
+            📅 Schedule & Reminders
+          </button>
+          <button onclick="syncAllFromGoogleSheets(false)" class="px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow transition">
+            🔄 Sync All
+          </button>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 1: ROSTER, ASSIGNMENTS & CONNECTION -->
+      <div id="adminTabRoster" class="space-y-6">
+        <!-- Google Sheets Sync Bar -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-col md:flex-row gap-3 items-end">
+            <div class="flex-1 w-full">
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Google Apps Script Web App URL (/exec)</label>
+              <input type="text" id="googleSheetsUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-xs font-mono text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <div class="flex gap-2">
+              <button onclick="saveAndSyncGoogleSheetsUrl()" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-bold text-xs rounded-lg shadow transition">Save & Sync</button>
+              <button onclick="resetAllPortalData()" class="px-3.5 py-2 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 font-bold text-xs rounded-lg border border-slate-300 transition">Reset Cache</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Register Student -->
+          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="text-base font-extrabold text-slate-900 mb-3">Register New Student</h3>
+            <form onsubmit="handleRegisterStudent(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Full Name</label>
+                  <input type="text" id="regStudentName" required placeholder="Student Name" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Date of Birth</label>
+                  <input type="date" id="regStudentDob" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Notification Email (Optional)</label>
+                <input type="email" id="regStudentEmail" placeholder="student@example.com" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              </div>
+              <button type="submit" id="registerStudentBtn" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-lg text-xs shadow transition">
+                ➕ Register Student Profile
+              </button>
+            </form>
+          </div>
+
+          <!-- Assign Test Paper -->
+          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="text-base font-extrabold text-slate-900 mb-3">Assign Test Paper to Student</h3>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Select Student</label>
+                <select id="adminAssignStudent" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold"></select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Filter Group</label>
+                  <select id="adminAssignGroupFilter" onchange="populateAdminAssignPapers()" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-bold">
+                    <option value="ALL">All Groups</option>
+                    <option value="Olympiad">Olympiad</option>
+                    <option value="School">School</option>
+                    <option value="Miscellaneous">Miscellaneous</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Filter Subject</label>
+                  <select id="adminAssignSubjectFilter" onchange="populateAdminAssignPapers()" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-bold">
+                    <option value="ALL">All Subjects</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Select Test Paper</label>
+                <select id="adminAssignPaper" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold"></select>
+              </div>
+              <button onclick="assignTestToStudent()" id="assignTestBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-lg text-xs shadow transition">
+                📌 Assign Paper to Selected Student
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Roster & Assignment Table -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200 flex justify-between items-center">
+            <h3 class="font-bold text-slate-800 text-base">Student Roster & Assignment Status</h3>
+            <span id="totalRosterCount" class="text-xs font-bold bg-slate-100 text-slate-600 px-3 py-1 rounded-full">0 Records</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b border-slate-200 uppercase">
+                  <th class="p-4">Student</th>
+                  <th class="p-4">DOB</th>
+                  <th class="p-4">Assigned Paper</th>
+                  <th class="p-4">Group / Subject</th>
+                  <th class="p-4">Status</th>
+                  <th class="p-4">Main Score</th>
+                  <th class="p-4 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminRosterTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 2: IN-PORTAL QUESTION BANK EDITOR -->
+      <div id="adminTabQuestions" class="hidden space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4 pb-5 border-b border-slate-200">
+            <div class="flex-1 w-full">
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Select Existing Test Paper to Edit</label>
+              <div class="flex gap-2">
+                <select id="editorTestSelect" onchange="onEditorTestSelectChange()" class="flex-1 border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-bold text-slate-900"></select>
+                <button onclick="startNewTestInEditor()" class="px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-bold text-xs rounded-lg shadow whitespace-nowrap transition">
+                  ➕ Create New Test
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Test Metadata Bar (Group, Subject, Duration) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-5 items-end">
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Test Name / Title</label>
+              <input type="text" id="editorTestName" placeholder="e.g., SOF IMO Mock Test - 5" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Group Category</label>
+              <select id="editorTestGroup" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-blue-700 bg-blue-50/40">
+                <option value="Olympiad">Olympiad</option>
+                <option value="School">School</option>
+                <option value="Miscellaneous">Miscellaneous</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Subject</label>
+              <select id="editorTestSubject" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-emerald-700 bg-emerald-50/40">
+                <option value="Mathematics">Mathematics</option>
+                <option value="Science">Science</option>
+                <option value="English">English</option>
+                <option value="Hindi">Hindi</option>
+                <option value="Bengali">Bengali</option>
+                <option value="General Knowledge">General Knowledge</option>
+                <option value="Computer">Computer</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Duration (Mins)</label>
+              <div class="flex gap-2">
+                <input type="number" id="editorTestDuration" value="40" min="5" class="w-20 border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+                <button onclick="saveTestMetadataToSheet()" id="saveTestMetaBtn" class="flex-1 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg shadow transition">
+                  Save Meta
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add / Edit Question Form Card -->
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="text-base font-extrabold text-slate-900" id="qEditorFormHeading">Add / Edit Question</h3>
+            <button onclick="clearQuestionEditorForm()" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-3 py-1 bg-slate-100 rounded-lg">
+              Clear / New Question
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 mb-4">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Q. ID (Number)</label>
+              <input type="number" id="edQId" value="1" min="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Section Heading</label>
+              <input type="text" id="edQSection" value="Section-A (Mathematics)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Question Type</label>
+              <select id="edQType" onchange="toggleEditorOptionFields()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+                <option value="MCQ">MCQ</option>
+                <option value="FILL">Fill in the Blank</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">+ Marks</label>
+              <input type="number" step="0.25" id="edQPosMarks" value="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-green-700">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">- Penalty</label>
+              <input type="number" step="0.25" id="edQNegMarks" value="0" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-red-600">
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Question Text (Supports LaTeX $...$ and HTML)</label>
+            <textarea id="edQText" rows="3" oninput="updateEditorLivePreview()" placeholder="Enter question statement here..." class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+          </div>
+
+          <div id="edMcqOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Option A</label>
+              <input type="text" id="edOptA" oninput="updateEditorLivePreview()" placeholder="Option A text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Option B</label>
+              <input type="text" id="edOptB" oninput="updateEditorLivePreview()" placeholder="Option B text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Option C</label>
+              <input type="text" id="edOptC" oninput="updateEditorLivePreview()" placeholder="Option C text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Option D</label>
+              <input type="text" id="edOptD" oninput="updateEditorLivePreview()" placeholder="Option D text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Correct Answer (e.g. A, B, C, D or exact value)</label>
+              <input type="text" id="edQAnswer" placeholder="B" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-extrabold text-green-700">
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Inline SVG Diagram Code (Optional)</label>
+              <textarea id="edQSvg" rows="2" oninput="updateEditorLivePreview()" placeholder="<svg viewBox='0 0 200 120'>...</svg>" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono"></textarea>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Step-by-Step Solution / Explanation</label>
+            <textarea id="edQExplanation" rows="2" placeholder="Explain how to solve this question..." class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm"></textarea>
+          </div>
+
+          <!-- Live MathJax & SVG Preview Box -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-5">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Live Rendered Preview</div>
+            <div id="edLivePreview" class="text-sm text-slate-800 math-text min-h-[36px]">Type above to preview rendered LaTeX and SVG...</div>
+          </div>
+
+          <div class="flex justify-end gap-3">
+            <button onclick="saveQuestionFromEditor()" id="saveQuestionEditorBtn" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-lg shadow transition">
+              💾 Save Question to Google Sheet
+            </button>
+          </div>
+        </div>
+
+        <!-- Existing Questions List for Selected Test -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200 flex justify-between items-center">
+            <h3 class="font-bold text-slate-800 text-base">Questions in Selected Paper</h3>
+            <span id="editorQuestionCountBadge" class="text-xs font-bold bg-blue-100 text-blue-700 px-3 py-1 rounded-full">0 Questions</span>
+          </div>
+          <div id="editorQuestionsListContainer" class="divide-y divide-slate-200"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 3: SCHEDULE & REMINDERS -->
+      <div id="adminTabSchedule" class="hidden space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+          <h3 class="text-base font-extrabold text-slate-900 mb-4">Schedule Test, Project Deadline, or Reminder</h3>
+          <form onsubmit="handleCreateScheduleEvent(event, 'ADMIN')" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Event / Deadline Title</label>
+              <input type="text" id="adminEvtTitle" required placeholder="e.g., SOF IMO Mock Test - 5 Window / Science Project" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Category</label>
+              <select id="adminEvtType" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+                <option value="TEST">Scheduled Test</option>
+                <option value="PROJECT">Project Deadline</option>
+                <option value="REMINDER">General Reminder</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Assign To</label>
+              <select id="adminEvtTargetStudent" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+                <option value="ALL">All Students</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Due Date & Time</label>
+              <input type="datetime-local" id="adminEvtDueDate" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Notification Email (GitHub CRON)</label>
+              <input type="email" id="adminEvtEmail" placeholder="recipient@example.com" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Notes / Instructions</label>
+              <input type="text" id="adminEvtNotes" placeholder="Syllabus, submission rules, or study notes..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+              <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow transition">
+                📅 Publish Schedule & Queue Notification
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200 flex justify-between items-center">
+            <h3 class="font-bold text-slate-800 text-base">All Scheduled Tests, Deadlines & Reminders</h3>
+            <span class="text-xs text-slate-500">Automated email reminders trigger within 24h via GitHub Actions</span>
+          </div>
+          <div id="adminEventsListContainer" class="divide-y divide-slate-100"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: STUDENT DASHBOARD -->
+    <div id="studentDashboardScreen" class="screen">
+      <!-- Profile Banner -->
+      <div class="bg-white rounded-xl border border-slate-200 p-6 mb-6 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div class="flex items-center space-x-4">
+          <div id="studentAvatarInitials" class="w-14 h-14 rounded-2xl bg-blue-600 text-white font-black text-xl flex items-center justify-center shadow">AM</div>
+          <div>
+            <h2 id="studentProfileName" class="text-2xl font-extrabold text-slate-900">Student Name</h2>
+            <p id="studentProfileRoll" class="text-xs font-semibold text-slate-500 mt-0.5">DOB: -</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="bg-slate-50 border border-slate-200 px-4 py-2 rounded-xl text-center">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Assigned</div>
+            <div id="statAssignedCount" class="text-xl font-black text-slate-900">0</div>
+          </div>
+          <div class="bg-green-50 border border-green-200 px-4 py-2 rounded-xl text-center">
+            <div class="text-[10px] font-bold text-green-600 uppercase">Attempted</div>
+            <div id="statAttemptedCount" class="text-xl font-black text-green-700">0</div>
+          </div>
+          <button onclick="syncAllFromGoogleSheets(false)" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow transition">
+            🔄 Sync
+          </button>
+          <button onclick="resetAllPortalData()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 font-bold text-xs rounded-xl border border-slate-300 transition">
+            🧹 Fresh Storage
+          </button>
+        </div>
+      </div>
+
+      <!-- Student Main Section Switcher: Tests vs Schedule & Reminders -->
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+        <div class="flex gap-2">
+          <button id="stuViewTabTests" onclick="switchStudentViewTab('tests')" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white shadow transition">
+            📚 My Assigned Tests
+          </button>
+          <button id="stuViewTabSchedule" onclick="switchStudentViewTab('schedule')" class="px-4 py-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition">
+            ⏰ Schedule, Deadlines & Reminders <span id="stuUpcomingBadge" class="ml-1 px-1.5 py-0.5 text-[10px] bg-amber-100 text-amber-800 rounded-full">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- STUDENT VIEW 1: GROUP & SUBJECT SORTED TESTS -->
+      <div id="studentTestsSection">
+        <!-- Group Tabs (Olympiad, School, Miscellaneous) -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 mb-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2" id="studentGroupFilterBar">
+              <span class="text-xs font-bold text-slate-500 uppercase mr-1">Group:</span>
+              <button onclick="setStudentGroupFilter('ALL')" data-group="ALL" class="stu-group-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow">All Groups</button>
+              <button onclick="setStudentGroupFilter('Olympiad')" data-group="Olympiad" class="stu-group-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">🏆 Olympiad</button>
+              <button onclick="setStudentGroupFilter('School')" data-group="School" class="stu-group-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">🏫 School</button>
+              <button onclick="setStudentGroupFilter('Miscellaneous')" data-group="Miscellaneous" class="stu-group-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">🗂️ Miscellaneous</button>
+            </div>
+          </div>
+
+          <!-- Subject Sub-Filter Pills -->
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100" id="studentSubjectFilterBar">
+            <span class="text-xs font-bold text-slate-500 uppercase mr-1">Subject:</span>
+            <button onclick="setStudentSubjectFilter('ALL')" data-subject="ALL" class="stu-sub-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-white">All Subjects</button>
+            <button onclick="setStudentSubjectFilter('Mathematics')" data-subject="Mathematics" class="stu-sub-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Mathematics</button>
+            <button onclick="setStudentSubjectFilter('Science')" data-subject="Science" class="stu-sub-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Science</button>
+            <button onclick="setStudentSubjectFilter('English')" data-subject="English" class="stu-sub-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">English</button>
+            <button onclick="setStudentSubjectFilter('Hindi')" data-subject="Hindi" class="stu-sub-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Hindi</button>
+            <button onclick="setStudentSubjectFilter('Bengali')" data-subject="Bengali" class="stu-sub-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Bengali</button>
+            <button onclick="setStudentSubjectFilter('General Knowledge')" data-subject="General Knowledge" class="stu-sub-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">General Knowledge</button>
+            <button onclick="setStudentSubjectFilter('Computer')" data-subject="Computer" class="stu-sub-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Computer</button>
+          </div>
+        </div>
+
+        <div id="studentAssignedTestsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+      </div>
+
+      <!-- STUDENT VIEW 2: PERSONAL & ASSIGNED SCHEDULE / REMINDERS -->
+      <div id="studentScheduleSection" class="hidden space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Add Personal Deadline or Study Reminder</h3>
+              <p class="text-xs text-slate-500">Set project deadlines, revision targets, or exam reminders with email & browser alerts.</p>
+            </div>
+            <button onclick="requestBrowserNotificationPermission()" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-xs font-bold transition">
+              🔔 Enable Browser Alerts
+            </button>
+          </div>
+
+          <form onsubmit="handleCreateScheduleEvent(event, 'STUDENT')" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Task / Project / Reminder Title</label>
+              <input type="text" id="stuEvtTitle" required placeholder="e.g., Complete Number Theory Worksheet / Computer Project" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Type</label>
+              <select id="stuEvtType" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
+                <option value="PROJECT">Project Deadline</option>
+                <option value="REMINDER">Study Reminder</option>
+                <option value="TEST">Practice Test Goal</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Due Date & Time</label>
+              <input type="datetime-local" id="stuEvtDueDate" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Reminder Email (Optional - Sent by GitHub Actions)</label>
+              <input type="email" id="stuEvtEmail" placeholder="your-email@example.com" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Notes</label>
+              <input type="text" id="stuEvtNotes" placeholder="Chapters to revise or submission checklist..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+              <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow transition">
+                ⏰ Save Deadline & Reminder
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200">
+            <h3 class="font-bold text-slate-800 text-base">Upcoming Schedule, Deadlines & Reminders</h3>
+          </div>
+          <div id="studentEventsListContainer" class="divide-y divide-slate-100"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 3.5: PRE-EXAM INSTRUCTIONS -->
+    <div id="startScreen" class="screen">
+      <div class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+        <div class="flex justify-between items-start gap-4 border-b border-slate-200 pb-4 mb-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Examination Instructions</span>
+            <h2 id="startPaperTitle" class="text-2xl font-extrabold text-slate-900 mt-1 math-text">Paper Title</h2>
+            <p id="startPaperSubtitle" class="text-xs text-slate-500 mt-0.5">Subtitle</p>
+          </div>
+          <button onclick="returnToStudentProfile()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-lg border border-slate-300">
+            ← Back
+          </button>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 mb-5 text-xs font-semibold text-slate-700">
+          Candidate Verified: <span id="startCandidateDisplay" class="text-blue-700 font-extrabold">Student</span>
+        </div>
+
+        <ul id="startInstructionsList" class="list-disc pl-5 space-y-2 text-sm text-slate-700 mb-6"></ul>
+
+        <div class="flex flex-wrap justify-between items-center gap-4 pt-4 border-t border-slate-200">
+          <div class="flex items-center">
+            <button onclick="initCamera('examWebcam')" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-lg">
+              📷 Test Webcam
+            </button>
+            <span id="cameraStatus" class="ml-3 text-xs font-semibold text-slate-400">Optional Proctoring</span>
+          </div>
+          <button onclick="launchExamNow()" class="px-8 py-3 bg-green-600 hover:bg-green-700 text-white font-extrabold text-sm rounded-xl shadow-md transition transform active:scale-95">
+            🚀 START EXAMINATION NOW
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: EXAM EXECUTION INTERFACE -->
+    <div id="examScreen" class="screen">
+      <div class="flex flex-col lg:flex-row gap-6">
+        <div class="flex-1">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8">
+            <div class="border-b border-slate-200 pb-4 mb-6 flex justify-between items-start gap-4">
+              <div>
+                <h1 class="text-xl font-bold text-slate-900 math-text" id="examHeaderTitle">Exam Title</h1>
+                <p class="text-xs font-semibold text-blue-600 mt-1 uppercase tracking-wide" id="sectionHeading">Section Heading</p>
+              </div>
+              <span class="text-xs bg-slate-100 text-slate-600 font-bold px-3 py-1 rounded-full border border-slate-200" id="qProgressBadge">Question 1 of 20</span>
+            </div>
+
+            <div class="min-h-[220px]">
+              <div class="text-lg font-medium text-slate-900 leading-relaxed mb-6 math-text">
+                <span id="qNum" class="font-bold mr-2 text-slate-900">1.</span>
+                <span id="qText">Question text loading...</span>
+              </div>
+
+              <div id="mcqOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6"></div>
+
+              <div id="fillOption" class="hidden mt-6 bg-slate-50 p-5 rounded-xl border border-slate-200">
+                <label for="fillVal" class="block font-bold text-slate-700 text-sm mb-2">Enter Your Answer:</label>
+                <input type="text" id="fillVal" placeholder="Type answer here..." oninput="recordFillAnswer()" class="w-full max-w-md bg-white border border-slate-300 rounded-lg px-4 py-3 text-base font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm">
+              </div>
+            </div>
+
+            <div class="border-t border-slate-200 pt-6 mt-8 flex flex-wrap justify-between items-center gap-4">
+              <div class="flex space-x-3">
+                <button onclick="navigate(-1)" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-lg border border-slate-300 transition">
+                  ← Previous
+                </button>
+                <button onclick="navigate(1)" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-lg shadow transition">
+                  Next →
+                </button>
+              </div>
+              <button onclick="toggleReview()" class="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-sm rounded-lg border border-amber-300 transition">
+                🔖 Mark for Review
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full lg:w-80 space-y-6">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <div class="w-full h-36 bg-slate-900 rounded-lg overflow-hidden relative border border-slate-700 mb-4 flex items-center justify-center">
+              <video id="examWebcam" autoplay playsinline muted class="w-full h-full object-cover"></video>
+              <div class="absolute bottom-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded tracking-wide animate-pulse">PROCTORING ACTIVE</div>
+            </div>
+
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center mb-4">
+              <div class="text-[11px] font-bold text-blue-600 uppercase tracking-wider mb-0.5">Time Remaining</div>
+              <div class="text-2xl font-black text-blue-900 font-mono tracking-tight" id="examTimer">00:00:00</div>
+            </div>
+
+            <div class="text-xs bg-slate-50 p-3 rounded-lg border border-slate-200 mb-5 font-semibold text-slate-700">
+              <div>Candidate: <span id="dispCandidateName" class="text-blue-600 font-bold">Student</span></div>
+            </div>
+
+            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Question Palette</h4>
+            <div class="grid grid-cols-5 gap-2 mb-6" id="paletteGrid"></div>
+
+            <button onclick="openSubmitModal()" class="w-full bg-green-600 hover:bg-green-700 text-white font-extrabold py-3 rounded-lg shadow text-sm transition">
+              🏁 SUBMIT EXAMINATION
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 5: RESULTS DASHBOARD -->
+    <div id="dashboardScreen" class="screen">
+      <div class="bg-white rounded-xl border border-slate-200 p-6 mb-6 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs bg-green-100 text-green-700 font-bold px-3 py-1 rounded-full uppercase tracking-wider">Evaluation Completed</span>
+            <span id="dashAttemptBadge" class="text-xs bg-blue-100 text-blue-800 font-bold px-3 py-1 rounded-full uppercase tracking-wider">Main-Test</span>
+          </div>
+          <h2 class="text-2xl font-extrabold text-slate-900 mt-2" id="dashPaperTitle">Test Paper</h2>
+          <p class="text-xs text-slate-500 mt-1">Candidate: <span id="dashCandidateName" class="font-bold text-slate-800">Student</span> | Attempt Date: <span id="dashDate">-</span></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+          <div class="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2">
+            <label for="attemptSelectorDropdown" class="text-xs font-bold text-slate-700 whitespace-nowrap">Attempt:</label>
+            <select id="attemptSelectorDropdown" onchange="onAttemptDropdownChange(this.value)" class="bg-white border border-slate-300 rounded px-2.5 py-1 text-xs font-extrabold text-blue-700 focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer">
+              <option value="0">Main-Test</option>
+            </select>
+          </div>
+          <button onclick="showSolutionsPortal()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-lg shadow transition">
+            💡 View Detailed Solutions
+          </button>
+          <button onclick="returnToStudentProfile()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-lg border border-slate-300 transition">
+            🏠 Back to Dashboard
+          </button>
+        </div>
+      </div>
+
+      <div id="attemptHistorySummaryStrip" class="bg-white rounded-xl border border-slate-200 p-4 mb-6 shadow-sm">
+        <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">All Recorded Performances (Attempt-Wise)</div>
+        <div id="attemptHistoryCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-slate-400 uppercase">Score Obtained</div>
+          <div class="text-3xl font-black text-blue-600 mt-2"><span id="dashScore">0</span></div>
+          <div class="text-xs text-slate-500 font-medium mt-1">Total Score Secured</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-slate-400 uppercase">Accuracy Rate</div>
+          <div class="text-3xl font-black text-green-600 mt-2" id="dashAccuracy">0%</div>
+          <div class="text-xs text-slate-500 font-medium mt-1">Precision Ratio</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-slate-400 uppercase">Correct Answers</div>
+          <div class="text-3xl font-black text-slate-800 mt-2" id="dashCorrectCount">0</div>
+          <div class="text-xs text-green-600 font-semibold mt-1" id="dashMarksObtained">+0 Marks</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-slate-400 uppercase">Incorrect / Skipped</div>
+          <div class="text-3xl font-black text-red-500 mt-2" id="dashIncorrectCount">0</div>
+          <div class="text-xs text-red-500 font-semibold mt-1" id="dashMarksLost">-0 Penalty</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden mb-8">
+        <div class="p-5 border-b border-slate-200">
+          <h3 class="font-bold text-slate-800 text-lg">Section-Wise Evaluation Breakdown</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b border-slate-200 uppercase">
+                <th class="p-4">Section / Category</th>
+                <th class="p-4">Score</th>
+                <th class="p-4">Correct</th>
+                <th class="p-4">Incorrect</th>
+                <th class="p-4">Skipped</th>
+                <th class="p-4">Accuracy</th>
+              </tr>
+            </thead>
+            <tbody id="dashSectionTableBody" class="divide-y divide-slate-100 text-sm font-medium text-slate-700"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden mb-8">
+        <div class="p-5 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-lg">Recorded Question Responses</h3>
+            <p class="text-xs text-slate-500">Exact option or answer marked for each question in this attempt</p>
+          </div>
+          <span class="text-xs bg-blue-50 text-blue-700 font-bold px-2.5 py-1 rounded-full border border-blue-200" id="dashMarkedCountBadge">0 Marked</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b border-slate-200 uppercase">
+                <th class="p-4">Q. No.</th>
+                <th class="p-4">Section</th>
+                <th class="p-4">Marked Response</th>
+                <th class="p-4">Correct Key</th>
+                <th class="p-4">Status</th>
+              </tr>
+            </thead>
+            <tbody id="dashResponsesTableBody" class="divide-y divide-slate-100 text-sm font-medium text-slate-700"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <button onclick="generateQuestionPaperPDF()" class="px-6 py-3 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg text-sm shadow transition flex items-center gap-2">
+          <span>📄</span> Download Question Paper (PDF)
+        </button>
+        <button onclick="generatePerformancePDF()" class="px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg text-sm shadow transition flex items-center gap-2">
+          <span>📊</span> Download Performance Report (PDF)
+        </button>
+      </div>
+    </div>
+
+    <!-- SCREEN 6: SOLUTIONS & ANSWERS PORTAL -->
+    <div id="solutionsScreen" class="screen">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex justify-between items-center">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Solutions Portal</h2>
+          <p class="text-xs text-slate-500">Step-by-step explanations & detailed key</p>
+        </div>
+        <button onclick="showDashboard()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-lg border border-slate-300 transition">
+          ← Back to Result Summary
+        </button>
+      </div>
+
+      <div class="flex space-x-2 mb-6">
+        <button id="filterAll" onclick="filterSolutions('all')" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white shadow">All Questions</button>
+        <button id="filterCorrect" onclick="filterSolutions('correct')" class="px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Correct</button>
+        <button id="filterIncorrect" onclick="filterSolutions('incorrect')" class="px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Incorrect</button>
+        <button id="filterSkipped" onclick="filterSolutions('skipped')" class="px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Skipped</button>
+      </div>
+
+      <div class="flex flex-col lg:flex-row gap-6">
+        <div class="flex-1">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8">
+            <div id="solBadge" class="inline-block px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider mb-4 bg-green-100 text-green-700">CORRECT</div>
+            <div class="text-xs font-bold text-blue-600 uppercase mb-3" id="solPartTitle">PART A: MULTIPLE CHOICE</div>
+
+            <div class="text-lg font-medium text-slate-900 mb-6 math-text">
+              <span id="solQNum" class="font-bold mr-2">1.</span>
+              <span id="solQText">Question text loading...</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm mb-6">
+              <div><span class="text-slate-500 font-semibold">Your Answer:</span> <div id="solUserAns" class="font-bold text-blue-600 text-base mt-0.5">-</div></div>
+              <div><span class="text-slate-500 font-semibold">Correct Key:</span> <div id="solCorrectAns" class="font-bold text-green-600 text-base mt-0.5">-</div></div>
+            </div>
+
+            <div class="bg-blue-50/60 border border-blue-100 rounded-xl p-5">
+              <h4 class="text-sm font-bold text-blue-900 mb-2">Detailed Solution:</h4>
+              <div id="solExplanation" class="text-sm text-slate-800 leading-relaxed math-text">
+                Explanation text...
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full lg:w-72">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Solution Navigator</h4>
+            <div class="grid grid-cols-5 gap-2" id="solPaletteGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- CONFIRMATION SUBMISSION MODAL -->
+  <div class="modal-overlay" id="submitModal">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 m-4">
+      <h3 class="text-xl font-extrabold text-slate-900 mb-2">Confirm Test Submission</h3>
+      <p class="text-xs text-slate-500 mb-4">Please review your question attempt breakdown before completing.</p>
+
+      <div class="bg-slate-50 rounded-xl p-4 space-y-2 text-sm border border-slate-200 mb-6 font-medium">
+        <div class="flex justify-between text-slate-700"><span>Total Questions:</span> <span id="mTotalQ" class="font-bold">20</span></div>
+        <div class="flex justify-between text-blue-600 font-bold"><span>Total Attempted:</span> <span id="mAttempted">0</span></div>
+        <div class="flex justify-between text-amber-600"><span>Marked for Review:</span> <span id="mReview" class="font-bold">0</span></div>
+        <div class="flex justify-between text-red-500"><span>Unattempted / Skipped:</span> <span id="mUnattempted" class="font-bold">0</span></div>
+      </div>
+
+      <div class="flex space-x-3">
+        <button onclick="closeSubmitModal()" class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-lg border border-slate-300 transition">
+          Return to Test
+        </button>
+        <button onclick="confirmFinalSubmission()" class="flex-1 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-bold text-sm rounded-lg shadow transition">
+          Submit Now
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUBJECT_LIST = [
+      "Mathematics",
+      "Science",
+      "English",
+      "Hindi",
+      "Bengali",
+      "General Knowledge",
+      "Computer"
+    ];
+
+    const GROUP_LIST = ["Olympiad", "School", "Miscellaneous"];
+
+    const TEST_PAPERS = {};
+
+    const DEFAULT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxQ6j2JOpo3ooqOO-5OaIjSJY7hbGMcXBcmfgILEv2uo1ltIebiLNgQpjSQXUoAFMTt/exec";
+
+    const DEFAULT_STUDENTS = [
+      { id: "STD-AYANDIP-20151215", name: "Ayandip Mahato", dob: "2015-12-15", email: "" },
+      { id: "STD-ANJADIP-20100530", name: "Anjadip", dob: "2010-05-30", email: "" }
+    ];
+
+    const MAX_REATTEMPTS = 3;
+
+    let appState = {
+      students: DEFAULT_STUDENTS.map(s => ({ ...s })),
+      assignments: [],
+      events: [],
+      googleSheetsUrl: DEFAULT_WEB_APP_URL,
+      currentSession: null
+    };
+
+    let activePaper = null;
+    let currentIdx = 0;
+    let currentSolIdx = 0;
+    let currentFilter = "all";
+    let examTimeRemaining = 0;
+    let examInterval = null;
+    let cameraStream = null;
+    let selectedAttemptIdx = 0;
+    let selectedStudentGroup = "ALL";
+    let selectedStudentSubject = "ALL";
+
+    function formatCleanDate(rawDate) {
+      if (!rawDate) return "";
+      const str = String(rawDate).trim();
+      const cleaned = str.replace(/\s*\([^)]*\)/g, "").replace(/\s*GMT[+-]\d{4}/i, "").trim();
+      const parsed = new Date(cleaned);
+      if (!isNaN(parsed.getTime()) && (str.includes("GMT") || str.includes("202") || str.includes("/"))) {
+        return parsed.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+      }
+      return cleaned;
+    }
+
+    function safeGetStorage(key) {
+      try { return localStorage.getItem(key) || sessionStorage.getItem(key); } catch (e) { return null; }
+    }
+
+    function safeSetStorage(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) {}
+      try { sessionStorage.setItem(key, val); } catch (e) {}
+    }
+
+    function saveAppState() {
+      safeSetStorage("nmtc_iom_portal_clean_state", JSON.stringify(appState));
+    }
+
+    function escapeHtmlText(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function initPortal() {
+      const saved = safeGetStorage("nmtc_iom_portal_clean_state");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          appState = {
+            ...appState,
+            ...parsed,
+            assignments: Array.isArray(parsed.assignments) ? parsed.assignments : [],
+            events: Array.isArray(parsed.events) ? parsed.events : []
+          };
+        } catch (e) {}
+      }
+      if (!appState.googleSheetsUrl && DEFAULT_WEB_APP_URL) {
+        appState.googleSheetsUrl = DEFAULT_WEB_APP_URL;
+      }
+      if (!Array.isArray(appState.students)) appState.students = [];
+      DEFAULT_STUDENTS.forEach(def => {
+        const exists = appState.students.some(
+          s => s.name.trim().toLowerCase() === def.name.trim().toLowerCase() && s.dob === def.dob
+        );
+        if (!exists) appState.students.push({ ...def });
+      });
+      saveAppState();
+
+      if (appState.googleSheetsUrl) {
+        const inp = document.getElementById("googleSheetsUrlInput");
+        if (inp) inp.value = appState.googleSheetsUrl;
+      }
+
+      populateSubjectDropdowns();
+      renderHeaderSession();
+      renderUI();
+
+      if (appState.googleSheetsUrl) {
+        await syncAllFromGoogleSheets(true);
+      }
+    }
+
+    function populateSubjectDropdowns() {
+      const assignSubSel = document.getElementById("adminAssignSubjectFilter");
+      if (assignSubSel) {
+        assignSubSel.innerHTML = `<option value="ALL">All Subjects</option>` +
+          SUBJECT_LIST.map(s => `<option value="${s}">${s}</option>`).join("");
+      }
+    }
+
+    function updateSyncBadge(text, type) {
+      const badge = document.getElementById("sheetSyncStatusBadge");
+      if (!badge) return;
+      badge.innerText = text;
+      if (type === "ok") {
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-green-900/60 text-green-300 border border-green-700";
+      } else if (type === "error") {
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-900/60 text-red-300 border border-red-700";
+      } else {
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-900/60 text-blue-300 border border-blue-700";
+      }
+    }
+
+    async function saveAndSyncGoogleSheetsUrl() {
+      const url = document.getElementById("googleSheetsUrlInput").value.trim();
+      if (!url) return alert("Please paste a valid Google Apps Script Web App URL ending in /exec.");
+      appState.googleSheetsUrl = url;
+      saveAppState();
+      await syncAllFromGoogleSheets(false);
+    }
+
+    function resolveLocalStudentId(remote) {
+      if (remote.studentId && appState.students.some(s => s.id === remote.studentId)) return remote.studentId;
+      if (remote.studentName) {
+        const byName = appState.students.find(
+          s => s.name.trim().toLowerCase() === remote.studentName.toString().trim().toLowerCase()
+        );
+        if (byName) return byName.id;
+      }
+      return remote.studentId ? remote.studentId.toString().trim() : "";
+    }
+
+    function resolvePaperId(rawPaperId, rawPaperTitle) {
+      const candidate = (rawPaperId || "").toString().trim();
+      if (candidate && TEST_PAPERS[candidate]) return candidate;
+      const upper = candidate.toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+      if (upper && TEST_PAPERS[upper]) return upper;
+      if (upper && TEST_PAPERS["GS_" + upper]) return "GS_" + upper;
+      if (rawPaperTitle) {
+        const titleStr = rawPaperTitle.toString().trim();
+        const gsKey = "GS_" + titleStr.replace(/[^a-zA-Z0-9]+/g, "_").toUpperCase();
+        if (TEST_PAPERS[gsKey]) return gsKey;
+        const matched = Object.keys(TEST_PAPERS).find(
+          k => (TEST_PAPERS[k].title || "").trim().toLowerCase() === titleStr.toLowerCase()
+        );
+        if (matched) return matched;
+      }
+      return candidate;
+    }
+
+    async function fetchGoogleSheetsQuestions(silent = false) {
+      if (!appState.googleSheetsUrl) return;
+      const response = await fetch(appState.googleSheetsUrl);
+      const data = await response.json();
+      if (Array.isArray(data) && data.length > 0) {
+        const grouped = {};
+        data.forEach((q, idx) => {
+          const testName = (q.test_name || "Custom Test").toString().trim();
+          const paperId = "GS_" + testName.replace(/[^a-zA-Z0-9]+/g, "_").toUpperCase();
+          if (!grouped[paperId]) {
+            grouped[paperId] = {
+              id: paperId,
+              title: testName,
+              subtitle: `${q.group || "Miscellaneous"} • ${q.subject || "General"}`,
+              group: (q.group || "Miscellaneous").toString().trim(),
+              subject: (q.subject || "General").toString().trim(),
+              durationMinutes: parseInt(q.duration_mins) || 40,
+              instructions: q.instructions
+                ? q.instructions.toString().split("|").map(s => s.trim()).filter(Boolean)
+                : ["Read each question carefully before answering."],
+              questions: []
+            };
+          }
+          let fullText = (q.question_text || "").toString().replace(/\r?\n/g, "<br>");
+          const rawSvg = (q.svg_code || "").toString().replace(/<br\s*\/?>/gi, "\n").trim();
+          if (rawSvg !== "") {
+            fullText += `<div class="svg-diagram-box" style="text-align:center; margin:15px 0; overflow-x:auto;">${rawSvg}</div>`;
+          }
+          grouped[paperId].questions.push({
+            id: parseInt(q.q_id || (idx + 1)),
+            section: (q.section || "General").toString().trim(),
+            type: (q.type || "MCQ").toString().trim(),
+            rawText: (q.question_text || "").toString(),
+            rawSvg: rawSvg,
+            text: fullText,
+            rawOptions: [q.option_a || "", q.option_b || "", q.option_c || "", q.option_d || ""],
+            options: [q.option_a, q.option_b, q.option_c, q.option_d]
+              .map((val, oIdx) => {
+                if (val === undefined || val === null) return "";
+                const raw = val.toString().trim();
+                if (!raw) return "";
+                const label = String.fromCharCode(65 + oIdx) + ")";
+                if (/^[A-Da-d][).:]/.test(raw) || /^\([A-Da-d]\)/.test(raw)) return raw;
+                return `${label} ${raw}`;
+              })
+              .filter(Boolean),
+            answer: (q.correct_ans || "").toString().trim(),
+            solution: (q.explanation || q.solution_text || "No explanation provided.").toString(),
+            positiveMarks: q.positive_marks !== undefined && q.positive_marks !== "" ? parseFloat(q.positive_marks) : 1,
+            negativeMarks: q.negative_marks !== undefined && q.negative_marks !== "" ? parseFloat(q.negative_marks) : 0
+          });
+        });
+
+        Object.values(grouped).forEach(paper => {
+          paper.questions.sort((a, b) => a.id - b.id);
+          paper.totalQuestions = paper.questions.length;
+          paper.totalMarks = Math.round(paper.questions.reduce((acc, item) => acc + (item.positiveMarks || 1), 0) * 100) / 100;
+          TEST_PAPERS[paper.id] = paper;
+        });
+      }
+      populateAdminAssignPapers();
+      populateEditorTestDropdown();
+    }
+
+    async function syncStudentsFromSheet() {
+      if (!appState.googleSheetsUrl) return;
+      const sep = appState.googleSheetsUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${appState.googleSheetsUrl}${sep}action=getStudents`);
+      const sheetStudents = await res.json();
+      if (Array.isArray(sheetStudents)) {
+        sheetStudents.forEach(remote => {
+          if (!remote.name || !remote.dob) return;
+          const existing = appState.students.find(
+            local => local.name.trim().toLowerCase() === remote.name.trim().toLowerCase() && local.dob === remote.dob.trim()
+          );
+          if (existing) {
+            if (remote.id && existing.id !== remote.id) {
+              const oldId = existing.id;
+              existing.id = remote.id;
+              appState.assignments.forEach(a => { if (a.studentId === oldId) a.studentId = remote.id; });
+              if (appState.currentSession && appState.currentSession.studentId === oldId) {
+                appState.currentSession.studentId = remote.id;
+              }
+            }
+            if (remote.email) existing.email = remote.email;
+          } else {
+            appState.students.push({
+              id: remote.id || ("STD-" + Date.now() + Math.random().toString(36).slice(2, 6)),
+              name: remote.name.trim(),
+              dob: remote.dob.trim(),
+              email: remote.email || ""
+            });
+          }
+        });
+        saveAppState();
+      }
+    }
+
+    function hydrateAttemptHistoryFromScores(ass, remote, cleanDate) {
+      if (!Array.isArray(ass.attemptHistory)) ass.attemptHistory = [];
+      const scoreSlots = [
+        { idx: 0, label: "Main-Test", val: remote.mainScore !== undefined && remote.mainScore !== null && remote.mainScore !== "" ? remote.mainScore : remote.score },
+        { idx: 1, label: "Reattempt-1", val: remote.reattempt1Score },
+        { idx: 2, label: "Reattempt-2", val: remote.reattempt2Score },
+        { idx: 3, label: "Reattempt-3", val: remote.reattempt3Score }
+      ];
+      scoreSlots.forEach(slot => {
+        if (slot.val !== null && slot.val !== undefined && String(slot.val).trim() !== "") {
+          const existing = ass.attemptHistory.find(h => h.label === slot.label || h.attemptIndex === slot.idx);
+          const formattedScore = !isNaN(parseFloat(slot.val)) ? Number(slot.val).toFixed(2) : String(slot.val);
+          if (existing) {
+            if (existing.score === null || existing.score === undefined || existing.score === "") existing.score = formattedScore;
+          } else {
+            ass.attemptHistory.push({
+              attemptIndex: slot.idx,
+              label: slot.label,
+              attemptDate: cleanDate || "Recorded",
+              score: formattedScore,
+              accuracy: "0.0",
+              userAnswers: {},
+              userStatus: []
+            });
+          }
+        }
+      });
+      ass.attemptHistory.sort((a, b) => (a.attemptIndex ?? 0) - (b.attemptIndex ?? 0));
+      const reattemptEntries = ass.attemptHistory.filter(h => (h.attemptIndex ?? 0) > 0).length;
+      if (reattemptEntries > (ass.reattemptsUsed || 0)) {
+        ass.reattemptsUsed = Math.min(MAX_REATTEMPTS, reattemptEntries);
+      }
+    }
+
+    async function syncAssignmentsFromSheet() {
+      if (!appState.googleSheetsUrl) return;
+      const sep = appState.googleSheetsUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${appState.googleSheetsUrl}${sep}action=getAssignments`);
+      const raw = await res.json();
+      const sheetAssignments = Array.isArray(raw) ? raw : (Array.isArray(raw.assignments) ? raw.assignments : []);
+      if (!Array.isArray(sheetAssignments)) return;
+
+      const prevAssignments = Array.isArray(appState.assignments) ? [...appState.assignments] : [];
+      const syncedAssignments = [];
+
+      sheetAssignments.forEach(remote => {
+        const resolvedStudentId = resolveLocalStudentId(remote);
+        const resolvedPaperId = resolvePaperId(remote.paperId, remote.paperTitle || remote.testTitle);
+        if (!resolvedStudentId || !resolvedPaperId) return;
+
+        const existing = prevAssignments.find(
+          local => local.studentId === resolvedStudentId && local.paperId === resolvedPaperId
+        );
+        const cleanRemoteDate = formatCleanDate(remote.attemptDate);
+        const remoteStatus = (remote.status || "NOT_ATTEMPTED").toString().trim();
+
+        const item = existing ? { ...existing } : {
+          studentId: resolvedStudentId,
+          paperId: resolvedPaperId,
+          paperTitle: remote.paperTitle || resolvedPaperId,
+          status: remoteStatus,
+          attemptDate: cleanRemoteDate || null,
+          score: remote.score !== "" && remote.score !== null && remote.score !== undefined ? remote.score : null,
+          reattemptsUsed: 0,
+          attemptHistory: [],
+          userAnswers: {},
+          userStatus: []
+        };
+
+        item.studentId = resolvedStudentId;
+        item.paperId = resolvedPaperId;
+        item.paperTitle = remote.paperTitle || item.paperTitle || resolvedPaperId;
+        item.status = remoteStatus;
+        if (cleanRemoteDate) item.attemptDate = cleanRemoteDate;
+
+        if (remoteStatus === "NOT_ATTEMPTED") {
+          if (!existing || existing.status === "NOT_ATTEMPTED") {
+            item.score = null;
+            item.attemptHistory = [];
+            item.userAnswers = {};
+            item.userStatus = [];
+            item.reattemptsUsed = 0;
+          }
+        } else {
+          if (remote.score !== "" && remote.score !== null && remote.score !== undefined) {
+            item.score = remote.score;
+          }
+          hydrateAttemptHistoryFromScores(item, remote, cleanRemoteDate);
+        }
+
+        if (!syncedAssignments.some(s => s.studentId === item.studentId && s.paperId === item.paperId)) {
+          syncedAssignments.push(item);
+        }
+      });
+
+      appState.assignments = syncedAssignments;
+      saveAppState();
+    }
+
+    async function syncResultsFromSheet() {
+      if (!appState.googleSheetsUrl) return;
+      const sep = appState.googleSheetsUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${appState.googleSheetsUrl}${sep}action=getResults`);
+      const raw = await res.json();
+      const sheetResults = Array.isArray(raw) ? raw : (Array.isArray(raw.results) ? raw.results : []);
+      if (!Array.isArray(sheetResults) || sheetResults.length === 0) return;
+
+      sheetResults.forEach(r => {
+        const studentId = resolveLocalStudentId(r);
+        const paperId = resolvePaperId(r.testId || r.paperId, r.testTitle || r.paperTitle);
+        if (!studentId || !paperId) return;
+
+        let ass = appState.assignments.find(a => a.studentId === studentId && a.paperId === paperId);
+        if (!ass) {
+          ass = {
+            studentId,
+            paperId,
+            paperTitle: r.testTitle || r.paperTitle || paperId,
+            status: "ATTEMPTED",
+            attemptDate: formatCleanDate(r.attemptDate || r.timestamp) || null,
+            score: r.mainScore || r.score || null,
+            reattemptsUsed: 0,
+            attemptHistory: [],
+            userAnswers: {},
+            userStatus: []
+          };
+          appState.assignments.push(ass);
+        }
+
+        ass.status = "ATTEMPTED";
+        if (!Array.isArray(ass.attemptHistory)) ass.attemptHistory = [];
+
+        const label = (r.attemptLabel || "Main-Test").toString().trim();
+        let attemptIdx = 0;
+        if (/reattempt[-_\s]*(\d+)/i.test(label)) {
+          attemptIdx = parseInt(label.match(/reattempt[-_\s]*(\d+)/i)[1], 10) || 1;
+        }
+
+        const existingPos = ass.attemptHistory.findIndex(h => h.label === label || h.attemptIndex === attemptIdx);
+        const existingItem = existingPos >= 0 ? ass.attemptHistory[existingPos] : null;
+
+        const mergedUserAnswers = (r.userAnswers && typeof r.userAnswers === "object" && Object.keys(r.userAnswers).length > 0)
+          ? r.userAnswers
+          : ((existingItem && existingItem.userAnswers) || {});
+        const mergedUserStatus = (Array.isArray(r.userStatus) && r.userStatus.length > 0)
+          ? r.userStatus
+          : ((existingItem && existingItem.userStatus) || []);
+        const mergedSections = (r.sections && Object.keys(r.sections).length > 0)
+          ? r.sections
+          : ((existingItem && existingItem.sections) || {});
+
+        const paperObj = TEST_PAPERS[paperId];
+        const recomputed = (paperObj && Array.isArray(paperObj.questions) && paperObj.questions.length > 0 && Object.keys(mergedUserAnswers).length > 0)
+          ? calculateScoresForPaper(paperObj, mergedUserAnswers)
+          : null;
+
+        const rawScoreVal = recomputed
+          ? recomputed.totalScore
+          : (r.score !== undefined && r.score !== null && String(r.score).trim() !== "")
+            ? r.score
+            : (r.mainScore !== undefined && r.mainScore !== null && String(r.mainScore).trim() !== "")
+              ? r.mainScore
+              : (existingItem && existingItem.score) || ass.score;
+
+        const formattedScore = (rawScoreVal !== undefined && rawScoreVal !== null && String(rawScoreVal).trim() !== "")
+          ? (!isNaN(parseFloat(rawScoreVal)) ? Number(rawScoreVal).toFixed(2) : String(rawScoreVal))
+          : "0.00";
+
+        const formattedAcc = recomputed
+          ? recomputed.overallAccuracy
+          : (r.accuracy !== undefined && r.accuracy !== null && String(r.accuracy).trim() !== "")
+            ? String(r.accuracy).replace(/%$/, "")
+            : "0.0";
+
+        const record = {
+          attemptIndex: attemptIdx,
+          label,
+          attemptDate: formatCleanDate(r.attemptDate || r.timestamp) || (existingItem && existingItem.attemptDate) || ass.attemptDate || "Recorded",
+          score: formattedScore,
+          mainScore: r.mainScore || (existingItem && existingItem.mainScore) || formattedScore,
+          accuracy: formattedAcc,
+          totalCorrect: recomputed ? recomputed.totalCorrect : (r.totalCorrect ?? (existingItem ? existingItem.totalCorrect : null)),
+          totalIncorrect: recomputed ? recomputed.totalIncorrect : (r.totalIncorrect ?? (existingItem ? existingItem.totalIncorrect : null)),
+          totalSkipped: recomputed ? recomputed.totalSkipped : (r.totalSkipped ?? (existingItem ? existingItem.totalSkipped : null)),
+          sections: recomputed ? recomputed.sections : mergedSections,
+          userAnswers: mergedUserAnswers,
+          userStatus: mergedUserStatus
+        };
+
+        if (existingPos >= 0) ass.attemptHistory[existingPos] = record;
+        else ass.attemptHistory.push(record);
+
+        ass.attemptHistory.sort((a, b) => (a.attemptIndex ?? 0) - (b.attemptIndex ?? 0));
+        if (attemptIdx === 0 || ass.score === null || ass.score === undefined || ass.score === "") {
+          ass.score = record.score;
+        }
+        if (Object.keys(mergedUserAnswers).length > 0) ass.userAnswers = mergedUserAnswers;
+      });
+      saveAppState();
+    }
+
+    async function syncEventsFromSheet() {
+      if (!appState.googleSheetsUrl) return;
+      const sep = appState.googleSheetsUrl.includes("?") ? "&" : "?";
+      try {
+        const res = await fetch(`${appState.googleSheetsUrl}${sep}action=getEvents`);
+        const remoteEvents = await res.json();
+        if (Array.isArray(remoteEvents)) {
+          appState.events = remoteEvents;
+          saveAppState();
+          checkLocalUpcomingReminders();
+        }
+      } catch (e) {
+        console.log("getEvents sync note:", e);
+      }
+    }
+
+    async function syncAllFromGoogleSheets(silent = false) {
+      if (!appState.googleSheetsUrl) {
+        if (!silent) alert("Please paste and save your Google Apps Script Web App URL first.");
+        return;
+      }
+      updateSyncBadge("Syncing...", "info");
+      try {
+        await fetchGoogleSheetsQuestions(true);
+        await syncStudentsFromSheet();
+        await syncAssignmentsFromSheet();
+        await syncResultsFromSheet();
+        await syncEventsFromSheet();
+        renderHeaderSession();
+
+        if (appState.currentSession && appState.currentSession.role === "ADMIN") {
+          renderAdminDashboard();
+          renderEditorQuestionsList();
+          renderAdminEventsList();
+        } else if (appState.currentSession && appState.currentSession.role === "STUDENT") {
+          renderStudentDashboard();
+          renderStudentEventsList();
+          if (document.getElementById("dashboardScreen").classList.contains("active") && activePaper) {
+            renderSelectedAttemptAnalysis();
+          }
+        }
+        updateSyncBadge("Synced", "ok");
+        if (!silent) alert("Sync complete!");
+      } catch (err) {
+        updateSyncBadge("Sync Error", "error");
+        if (!silent) alert("Sync failed: " + err.message);
+      }
+    }
+
+    function purgeAllLocalPortalStorage() {
+      const clearStore = (store) => {
+        if (!store) return;
+        const keysToRemove = [];
+        for (let i = 0; i < store.length; i++) {
+          const k = store.key(i);
+          if (k && (k.startsWith("nmtc_iom_portal_") || k.startsWith("notified_"))) {
+            keysToRemove.push(k);
+          }
+        }
+        keysToRemove.forEach(k => store.removeItem(k));
+      };
+      try { clearStore(window.localStorage); } catch (e) {}
+      try { clearStore(window.sessionStorage); } catch (e) {}
+    }
+
+    function resetAllPortalData() {
+      if (confirm("Clear all pre-existing local browser storage and start fresh from Google Sheets?")) {
+        purgeAllLocalPortalStorage();
+        location.reload();
+      }
+    }
+
+    // AUTHENTICATION & NAVIGATION
+    function showAuthLanding() {
+      appState.currentSession = null;
+      saveAppState();
+      renderHeaderSession();
+      showScreen("authLandingScreen");
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const id = document.getElementById("loginAdminId").value.trim();
+      const pass = document.getElementById("loginAdminPass").value.trim();
+      if (id === "Admin" && pass === "Admin") {
+        document.getElementById("adminLoginError").classList.add("hidden");
+        appState.currentSession = { role: "ADMIN" };
+        saveAppState();
+        renderHeaderSession();
+        showScreen("adminDashboardScreen");
+        renderAdminDashboard();
+        if (appState.googleSheetsUrl) await syncAllFromGoogleSheets(true);
+      } else {
+        document.getElementById("adminLoginError").classList.remove("hidden");
+      }
+    }
+
+    async function handleStudentLogin(e) {
+      e.preventDefault();
+      const errorEl = document.getElementById("studentLoginError");
+      const btn = document.getElementById("studentLoginBtn");
+      errorEl.classList.add("hidden");
+
+      const name = document.getElementById("loginStudentName").value.trim().toLowerCase();
+      let dob = document.getElementById("loginStudentDob").value.trim();
+      const ddmmyyyy = dob.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);
+      if (ddmmyyyy) dob = `${ddmmyyyy[3]}-${ddmmyyyy[2]}-${ddmmyyyy[1]}`;
+
+      if (appState.googleSheetsUrl) {
+        if (btn) { btn.disabled = true; btn.innerText = "Loading Profile..."; }
+        try { await syncAllFromGoogleSheets(true); } finally {
+          if (btn) { btn.disabled = false; btn.innerText = "Login as Student →"; }
+        }
+      }
+
+      const found = appState.students.find(s => s.name.trim().toLowerCase() === name && s.dob === dob);
+      if (found) {
+        appState.currentSession = { role: "STUDENT", studentId: found.id };
+        saveAppState();
+        renderHeaderSession();
+        showScreen("studentDashboardScreen");
+        renderStudentDashboard();
+        renderStudentEventsList();
+      } else {
+        errorEl.innerText = "Student record not found. Verify exact Name & DOB.";
+        errorEl.classList.remove("hidden");
+      }
+    }
+
+    function logoutSession() {
+      appState.currentSession = null;
+      saveAppState();
+      renderHeaderSession();
+      showAuthLanding();
+    }
+
+    function renderHeaderSession() {
+      const headerBox = document.getElementById("headerUserSession");
+      const nameLabel = document.getElementById("headerSessionName");
+      const quickSwitch = document.getElementById("headerQuickStudentSwitch");
+      const loginBtn = document.getElementById("headerPortalSwitchBtn");
+
+      if (!appState.currentSession) {
+        headerBox.classList.add("hidden");
+        loginBtn.classList.remove("hidden");
+        return;
+      }
+      headerBox.classList.remove("hidden");
+      loginBtn.classList.add("hidden");
+
+      if (appState.currentSession.role === "ADMIN") {
+        nameLabel.innerText = "Administrator";
+        quickSwitch.classList.remove("hidden");
+        quickSwitch.innerHTML = `<option value="">-- Impersonate Student --</option>` +
+          appState.students.map(s => `<option value="${s.id}">👤 ${escapeHtmlText(s.name)}</option>`).join("");
+      } else {
+        const student = appState.students.find(s => s.id === appState.currentSession.studentId);
+        nameLabel.innerText = student ? student.name : "Student";
+        quickSwitch.classList.add("hidden");
+      }
+    }
+
+    function impersonateStudentFromHeader(studentId) {
+      if (!studentId) return;
+      appState.currentSession = { role: "STUDENT", studentId };
+      saveAppState();
+      renderHeaderSession();
+      showScreen("studentDashboardScreen");
+      renderStudentDashboard();
+      renderStudentEventsList();
+    }
+
+    function renderUI() {
+      if (!appState.currentSession) showScreen("authLandingScreen");
+      else if (appState.currentSession.role === "ADMIN") {
+        showScreen("adminDashboardScreen");
+        renderAdminDashboard();
+      } else {
+        showScreen("studentDashboardScreen");
+        renderStudentDashboard();
+        renderStudentEventsList();
+      }
+    }
+
+    function showScreen(screenId) {
+      document.querySelectorAll(".screen").forEach(s => {
+        s.classList.remove("active");
+        if (s.id !== screenId) s.style.display = "none";
+      });
+      const target = document.getElementById(screenId);
+      if (target) {
+        target.style.display = "block";
+        setTimeout(() => target.classList.add("active"), 15);
+      }
+    }
+
+    // ADMIN TABS
+    function switchAdminTab(tab) {
+      const tabs = ["roster", "questions", "schedule"];
+      tabs.forEach(t => {
+        const el = document.getElementById("adminTab" + t.charAt(0).toUpperCase() + t.slice(1));
+        const btn = document.getElementById("adminTabBtn" + t.charAt(0).toUpperCase() + t.slice(1));
+        if (el) el.classList.toggle("hidden", t !== tab);
+        if (btn) {
+          btn.className = (t === tab)
+            ? "px-4 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white shadow transition"
+            : "px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition";
+        }
+      });
+      if (tab === "questions") {
+        populateEditorTestDropdown();
+        renderEditorQuestionsList();
+      } else if (tab === "schedule") {
+        renderAdminEventsList();
+      }
+    }
+
+    async function handleRegisterStudent(e) {
+      e.preventDefault();
+      const name = document.getElementById("regStudentName").value.trim();
+      const dob = document.getElementById("regStudentDob").value;
+      const email = document.getElementById("regStudentEmail").value.trim();
+      if (appState.students.some(s => s.name.toLowerCase() === name.toLowerCase() && s.dob === dob)) {
+        return alert("Student already registered.");
+      }
+      const newStudent = { id: "STD-" + Date.now(), name, dob, email };
+      appState.students.push(newStudent);
+      saveAppState();
+
+      if (appState.googleSheetsUrl) {
+        await fetch(appState.googleSheetsUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "registerStudent", ...newStudent })
+        }).catch(() => {});
+      }
+      document.getElementById("regStudentName").value = "";
+      document.getElementById("regStudentDob").value = "";
+      document.getElementById("regStudentEmail").value = "";
+      renderAdminDashboard();
+      renderHeaderSession();
+    }
+
+    function populateAdminAssignPapers() {
+      const sel = document.getElementById("adminAssignPaper");
+      if (!sel) return;
+      const gFilter = (document.getElementById("adminAssignGroupFilter")?.value || "ALL").toLowerCase();
+      const sFilter = (document.getElementById("adminAssignSubjectFilter")?.value || "ALL").toLowerCase();
+
+      sel.innerHTML = "";
+      Object.values(TEST_PAPERS).forEach(p => {
+        const pGroup = (p.group || "Miscellaneous").toLowerCase();
+        const pSub = (p.subject || "General").toLowerCase();
+        if ((gFilter === "all" || pGroup === gFilter) && (sFilter === "all" || pSub === sFilter)) {
+          sel.innerHTML += `<option value="${p.id}">[${p.group || "Misc"} • ${p.subject || "General"}] ${p.title}</option>`;
+        }
+      });
+    }
+
+    function renderAdminDashboard() {
+      const tbody = document.getElementById("adminRosterTableBody");
+      const adminSel = document.getElementById("adminAssignStudent");
+      const evtStuSel = document.getElementById("adminEvtTargetStudent");
+      if (!tbody) return;
+
+      tbody.innerHTML = "";
+      adminSel.innerHTML = appState.students.map(s => `<option value="${s.id}">${escapeHtmlText(s.name)} (DOB: ${s.dob})</option>`).join("");
+      if (evtStuSel) {
+        evtStuSel.innerHTML = `<option value="ALL">All Students</option>` +
+          appState.students.map(s => `<option value="${s.id}">${escapeHtmlText(s.name)}</option>`).join("");
+      }
+      populateAdminAssignPapers();
+
+      let totalCount = 0;
+      appState.students.forEach(student => {
+        const studentAssignments = appState.assignments.filter(a => a.studentId === student.id);
+        if (studentAssignments.length === 0) {
+          totalCount++;
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-50">
+              <td class="p-4 font-bold text-slate-900">${escapeHtmlText(student.name)}</td>
+              <td class="p-4 text-xs text-slate-500">${student.dob}</td>
+              <td class="p-4 text-xs italic text-slate-400">No test assigned</td>
+              <td class="p-4 text-xs text-slate-400">-</td>
+              <td class="p-4"><span class="px-2 py-0.5 bg-slate-100 text-slate-500 font-bold text-xs rounded-full">Unassigned</span></td>
+              <td class="p-4 text-xs text-slate-400">-</td>
+              <td class="p-4 text-center"><button onclick="impersonateStudentFromHeader('${student.id}')" class="px-2.5 py-1 bg-blue-50 text-blue-700 rounded border border-blue-200 text-xs font-bold">🔑 Login</button></td>
+            </tr>`;
+        } else {
+          studentAssignments.forEach(ass => {
+            totalCount++;
+            const paper = TEST_PAPERS[ass.paperId] || { title: ass.paperId, group: "Misc", subject: "General" };
+            const statusBadge = ass.status === "ATTEMPTED"
+              ? `<span class="px-2 py-0.5 bg-green-100 text-green-700 font-bold text-xs rounded-full">✔ Attempted</span>`
+              : `<span class="px-2 py-0.5 bg-amber-100 text-amber-700 font-bold text-xs rounded-full">⏳ Pending</span>`;
+            tbody.innerHTML += `
+              <tr class="hover:bg-slate-50">
+                <td class="p-4 font-bold text-slate-900">${escapeHtmlText(student.name)}</td>
+                <td class="p-4 text-xs text-slate-500">${student.dob}</td>
+                <td class="p-4 text-xs font-semibold text-slate-800">${escapeHtmlText(paper.title)}</td>
+                <td class="p-4 text-xs"><span class="px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded">${escapeHtmlText(paper.group || "Misc")}</span> <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-bold rounded">${escapeHtmlText(paper.subject || "General")}</span></td>
+                <td class="p-4">${statusBadge}</td>
+                <td class="p-4 font-extrabold text-blue-600">${ass.score !== null ? ass.score : "-"}</td>
+                <td class="p-4 text-center"><button onclick="impersonateStudentFromHeader('${student.id}')" class="px-2.5 py-1 bg-blue-50 text-blue-700 rounded border border-blue-200 text-xs font-bold">🔑 Login</button></td>
+              </tr>`;
+          });
+        }
+      });
+      document.getElementById("totalRosterCount").innerText = `${totalCount} Records`;
+    }
+
+    async function assignTestToStudent() {
+      const studentId = document.getElementById("adminAssignStudent").value;
+      const paperId = document.getElementById("adminAssignPaper").value;
+      if (!studentId || !paperId) return alert("Select student and test paper.");
+      if (appState.assignments.some(a => a.studentId === studentId && a.paperId === paperId)) {
+        return alert("Paper already assigned to this student.");
+      }
+      const student = appState.students.find(s => s.id === studentId);
+      const paper = TEST_PAPERS[paperId];
+      appState.assignments.push({
+        studentId,
+        paperId,
+        paperTitle: paper ? paper.title : paperId,
+        status: "NOT_ATTEMPTED",
+        attemptDate: null,
+        score: null,
+        reattemptsUsed: 0,
+        attemptHistory: [],
+        userAnswers: {},
+        userStatus: []
+      });
+      saveAppState();
+
+      if (appState.googleSheetsUrl) {
+        await fetch(appState.googleSheetsUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "assignTest",
+            studentId,
+            studentName: student ? student.name : "",
+            paperId,
+            paperTitle: paper ? paper.title : paperId
+          })
+        }).catch(() => {});
+      }
+      renderAdminDashboard();
+      alert("Test assigned!");
+    }
+
+    // IN-PORTAL QUESTION BANK EDITOR LOGIC
+    function populateEditorTestDropdown() {
+      const sel = document.getElementById("editorTestSelect");
+      if (!sel) return;
+      const currentVal = sel.value;
+      sel.innerHTML = Object.values(TEST_PAPERS).map(p =>
+        `<option value="${p.id}">[${p.group || "Miscellaneous"} • ${p.subject || "General"}] ${escapeHtmlText(p.title)} (${p.questions.length}Q)</option>`
+      ).join("");
+      if (currentVal && TEST_PAPERS[currentVal]) sel.value = currentVal;
+      onEditorTestSelectChange();
+    }
+
+    function onEditorTestSelectChange() {
+      const sel = document.getElementById("editorTestSelect");
+      if (!sel || !sel.value) return;
+      const paper = TEST_PAPERS[sel.value];
+      if (!paper) return;
+      document.getElementById("editorTestName").value = paper.title || "";
+      document.getElementById("editorTestGroup").value = GROUP_LIST.includes(paper.group) ? paper.group : "Miscellaneous";
+      document.getElementById("editorTestSubject").value = SUBJECT_LIST.includes(paper.subject) ? paper.subject : "Mathematics";
+      document.getElementById("editorTestDuration").value = paper.durationMinutes || 40;
+      clearQuestionEditorForm();
+      renderEditorQuestionsList();
+    }
+
+    function startNewTestInEditor() {
+      document.getElementById("editorTestName").value = "";
+      document.getElementById("editorTestGroup").value = "Olympiad";
+      document.getElementById("editorTestSubject").value = "Mathematics";
+      document.getElementById("editorTestDuration").value = 40;
+      document.getElementById("edQId").value = 1;
+      clearQuestionEditorForm(true);
+      document.getElementById("editorQuestionsListContainer").innerHTML = `<div class="p-6 text-center text-xs text-slate-400">New test paper initialized. Add Question #1 above and click Save Question.</div>`;
+      document.getElementById("editorQuestionCountBadge").innerText = "0 Questions";
+    }
+
+    function toggleEditorOptionFields() {
+      const type = document.getElementById("edQType").value;
+      document.getElementById("edMcqOptionsGrid").classList.toggle("hidden", type !== "MCQ");
+    }
+
+    function clearQuestionEditorForm(keepQId = false) {
+      const sel = document.getElementById("editorTestSelect");
+      const paper = sel ? TEST_PAPERS[sel.value] : null;
+      if (!keepQId) {
+        const nextId = paper && Array.isArray(paper.questions) ? paper.questions.length + 1 : 1;
+        document.getElementById("edQId").value = nextId;
+      }
+      document.getElementById("qEditorFormHeading").innerText = "Add / Edit Question";
+      document.getElementById("edQText").value = "";
+      document.getElementById("edOptA").value = "";
+      document.getElementById("edOptB").value = "";
+      document.getElementById("edOptC").value = "";
+      document.getElementById("edOptD").value = "";
+      document.getElementById("edQAnswer").value = "";
+      document.getElementById("edQSvg").value = "";
+      document.getElementById("edQExplanation").value = "";
+      updateEditorLivePreview();
+    }
+
+    function updateEditorLivePreview() {
+      const previewEl = document.getElementById("edLivePreview");
+      if (!previewEl) return;
+      const qText = document.getElementById("edQText").value.replace(/\n/g, "<br>");
+      const svg = document.getElementById("edQSvg").value.trim();
+      const opts = [
+        document.getElementById("edOptA").value,
+        document.getElementById("edOptB").value,
+        document.getElementById("edOptC").value,
+        document.getElementById("edOptD").value
+      ].filter(Boolean);
+
+      previewEl.innerHTML = `
+        <div class="font-semibold mb-2">${qText || "<span class='text-slate-400'>Question preview...</span>"}</div>
+        ${svg ? `<div class="my-2 flex justify-center">${svg}</div>` : ""}
+        ${opts.length > 0 ? `<div class="grid grid-cols-2 gap-2 text-xs mt-2">${opts.map((o, i) => `<div class="p-2 bg-white border rounded">${String.fromCharCode(65 + i)}) ${o}</div>`).join("")}</div>` : ""}
+      `;
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        MathJax.typesetPromise([previewEl]);
+      }
+    }
+
+    function editExistingQuestionInForm(qId) {
+      const sel = document.getElementById("editorTestSelect");
+      const paper = sel ? TEST_PAPERS[sel.value] : null;
+      if (!paper) return;
+      const q = paper.questions.find(item => Number(item.id) === Number(qId));
+      if (!q) return;
+
+      document.getElementById("qEditorFormHeading").innerText = `Editing Question #${q.id}`;
+      document.getElementById("edQId").value = q.id;
+      document.getElementById("edQSection").value = q.section || "General";
+      document.getElementById("edQType").value = q.type || "MCQ";
+      toggleEditorOptionFields();
+      document.getElementById("edQPosMarks").value = q.positiveMarks ?? 1;
+      document.getElementById("edQNegMarks").value = q.negativeMarks ?? 0;
+
+      const cleanRawText = q.rawText !== undefined
+        ? q.rawText
+        : (q.text || "").replace(/<div[^>]*class=["'][^"']*svg-diagram-box[^"']*["'][^>]*>[\s\S]*?<\/div>/gi, "").replace(/<br\s*\/?>/gi, "\n").trim();
+      document.getElementById("edQText").value = cleanRawText;
+
+      const rawOpts = Array.isArray(q.rawOptions) && q.rawOptions.some(Boolean)
+        ? q.rawOptions
+        : (q.options || []).map(o => o.replace(/^[A-Da-d][).:]\s*/, ""));
+      document.getElementById("edOptA").value = rawOpts[0] || "";
+      document.getElementById("edOptB").value = rawOpts[1] || "";
+      document.getElementById("edOptC").value = rawOpts[2] || "";
+      document.getElementById("edOptD").value = rawOpts[3] || "";
+      document.getElementById("edQAnswer").value = q.answer || "";
+      document.getElementById("edQSvg").value = q.rawSvg || "";
+      document.getElementById("edQExplanation").value = (q.solution || "").replace(/<br\s*\/?>/gi, "\n");
+      updateEditorLivePreview();
+      document.getElementById("qEditorFormHeading").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function saveTestMetadataToSheet() {
+      const testName = document.getElementById("editorTestName").value.trim();
+      const group = document.getElementById("editorTestGroup").value;
+      const subject = document.getElementById("editorTestSubject").value;
+      const duration = parseInt(document.getElementById("editorTestDuration").value, 10) || 40;
+      if (!testName) return alert("Enter a test name.");
+
+      const paperId = "GS_" + testName.replace(/[^a-zA-Z0-9]+/g, "_").toUpperCase();
+      if (TEST_PAPERS[paperId]) {
+        TEST_PAPERS[paperId].group = group;
+        TEST_PAPERS[paperId].subject = subject;
+        TEST_PAPERS[paperId].durationMinutes = duration;
+        TEST_PAPERS[paperId].subtitle = `${group} • ${subject}`;
+      }
+
+      if (appState.googleSheetsUrl) {
+        const btn = document.getElementById("saveTestMetaBtn");
+        if (btn) { btn.disabled = true; btn.innerText = "Saving..."; }
+        try {
+          await fetch(appState.googleSheetsUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "updateTestMeta",
+              test_name: testName,
+              group,
+              subject,
+              duration_mins: duration
+            })
+          });
+        } finally {
+          if (btn) { btn.disabled = false; btn.innerText = "Save Meta"; }
+        }
+      }
+      populateEditorTestDropdown();
+      populateAdminAssignPapers();
+      alert(`Updated metadata: ${group} → ${subject} (${duration} mins).`);
+    }
+
+    async function saveQuestionFromEditor() {
+      const testName = document.getElementById("editorTestName").value.trim();
+      const group = document.getElementById("editorTestGroup").value;
+      const subject = document.getElementById("editorTestSubject").value;
+      const duration = parseInt(document.getElementById("editorTestDuration").value, 10) || 40;
+      const qId = parseInt(document.getElementById("edQId").value, 10);
+      const section = document.getElementById("edQSection").value.trim() || "General";
+      const type = document.getElementById("edQType").value;
+      const posMarks = parseFloat(document.getElementById("edQPosMarks").value) || 1;
+      const negMarks = parseFloat(document.getElementById("edQNegMarks").value) || 0;
+      const rawText = document.getElementById("edQText").value.trim();
+      const optA = document.getElementById("edOptA").value.trim();
+      const optB = document.getElementById("edOptB").value.trim();
+      const optC = document.getElementById("edOptC").value.trim();
+      const optD = document.getElementById("edOptD").value.trim();
+      const answer = document.getElementById("edQAnswer").value.trim();
+      const svgCode = document.getElementById("edQSvg").value.trim();
+      const explanation = document.getElementById("edQExplanation").value.trim();
+
+      if (!testName || !rawText || !answer) {
+        return alert("Please enter Test Name, Question Text, and Correct Answer.");
+      }
+
+      const paperId = "GS_" + testName.replace(/[^a-zA-Z0-9]+/g, "_").toUpperCase();
+      if (!TEST_PAPERS[paperId]) {
+        TEST_PAPERS[paperId] = {
+          id: paperId,
+          title: testName,
+          subtitle: `${group} • ${subject}`,
+          group,
+          subject,
+          durationMinutes: duration,
+          totalQuestions: 0,
+          totalMarks: 0,
+          instructions: ["Read each question carefully."],
+          questions: []
+        };
+      }
+
+      const paper = TEST_PAPERS[paperId];
+      paper.group = group;
+      paper.subject = subject;
+      paper.durationMinutes = duration;
+
+      let fullText = rawText.replace(/\r?\n/g, "<br>");
+      if (svgCode) {
+        fullText += `<div class="svg-diagram-box" style="text-align:center; margin:15px 0; overflow-x:auto;">${svgCode}</div>`;
+      }
+
+      const qObj = {
+        id: qId,
+        section,
+        type,
+        rawText,
+        rawSvg: svgCode,
+        text: fullText,
+        rawOptions: [optA, optB, optC, optD],
+        options: [optA, optB, optC, optD].map((val, idx) => val ? `${String.fromCharCode(65 + idx)}) ${val}` : "").filter(Boolean),
+        answer,
+        solution: explanation || "No explanation provided.",
+        positiveMarks: posMarks,
+        negativeMarks: negMarks
+      };
+
+      const existingIdx = paper.questions.findIndex(item => Number(item.id) === qId);
+      if (existingIdx >= 0) paper.questions[existingIdx] = qObj;
+      else paper.questions.push(qObj);
+
+      paper.questions.sort((a, b) => a.id - b.id);
+      paper.totalQuestions = paper.questions.length;
+      paper.totalMarks = Math.round(paper.questions.reduce((acc, item) => acc + (item.positiveMarks || 1), 0) * 100) / 100;
+
+      if (appState.googleSheetsUrl) {
+        const btn = document.getElementById("saveQuestionEditorBtn");
+        if (btn) { btn.disabled = true; btn.innerText = "Saving to Sheet..."; }
+        try {
+          await fetch(appState.googleSheetsUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "saveQuestion",
+              test_name: testName,
+              q_id: qId,
+              section,
+              type,
+              question_text: rawText,
+              option_a: optA,
+              option_b: optB,
+              option_c: optC,
+              option_d: optD,
+              correct_ans: answer,
+              explanation,
+              positive_marks: posMarks,
+              negative_marks: negMarks,
+              duration_mins: duration,
+              svg_code: svgCode,
+              group,
+              subject
+            })
+          });
+        } finally {
+          if (btn) { btn.disabled = false; btn.innerText = "💾 Save Question to Google Sheet"; }
+        }
+      }
+
+      populateEditorTestDropdown();
+      document.getElementById("editorTestSelect").value = paperId;
+      renderEditorQuestionsList();
+      clearQuestionEditorForm();
+      alert(`Question #${qId} saved!`);
+    }
+
+    async function deleteQuestionFromEditor(qId) {
+      const sel = document.getElementById("editorTestSelect");
+      const paper = sel ? TEST_PAPERS[sel.value] : null;
+      if (!paper) return;
+      if (!confirm(`Delete Question #${qId} from "${paper.title}"?`)) return;
+
+      paper.questions = paper.questions.filter(q => Number(q.id) !== Number(qId));
+      paper.totalQuestions = paper.questions.length;
+      renderEditorQuestionsList();
+
+      if (appState.googleSheetsUrl) {
+        await fetch(appState.googleSheetsUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "deleteQuestion",
+            test_name: paper.title,
+            q_id: qId
+          })
+        }).catch(() => {});
+      }
+    }
+
+    function renderEditorQuestionsList() {
+      const sel = document.getElementById("editorTestSelect");
+      const container = document.getElementById("editorQuestionsListContainer");
+      const badge = document.getElementById("editorQuestionCountBadge");
+      if (!sel || !container) return;
+
+      const paper = TEST_PAPERS[sel.value];
+      if (!paper || !Array.isArray(paper.questions) || paper.questions.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No questions in this test yet.</div>`;
+        if (badge) badge.innerText = "0 Questions";
+        return;
+      }
+
+      if (badge) badge.innerText = `${paper.questions.length} Questions`;
+      container.innerHTML = paper.questions.map(q => `
+        <div class="p-4 hover:bg-slate-50 flex flex-col sm:flex-row justify-between items-start gap-4">
+          <div class="flex-1">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-extrabold px-2 py-0.5 bg-slate-900 text-white rounded">Q${q.id}</span>
+              <span class="text-[11px] font-bold text-blue-600">${escapeHtmlText(q.section)}</span>
+              <span class="text-[11px] font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded">Ans: ${escapeHtmlText(q.answer)}</span>
+              <span class="text-[11px] text-slate-400">(+${q.positiveMarks} / -${q.negativeMarks})</span>
+            </div>
+            <div class="text-sm text-slate-800 math-text">${q.text}</div>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="editExistingQuestionInForm(${q.id})" class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-lg border border-blue-200">
+              ✏️ Edit
+            </button>
+            <button onclick="deleteQuestionFromEditor(${q.id})" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs rounded-lg border border-red-200">
+              🗑️ Delete
+            </button>
+          </div>
+        </div>
+      `).join("");
+
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        MathJax.typesetPromise([container]);
+      }
+    }
+
+    // COLLABORATIVE SCHEDULER & REMINDERS (ADMIN + STUDENT)
+    async function handleCreateScheduleEvent(e, role) {
+      e.preventDefault();
+      const isAdmin = role === "ADMIN";
+      const title = document.getElementById(isAdmin ? "adminEvtTitle" : "stuEvtTitle").value.trim();
+      const type = document.getElementById(isAdmin ? "adminEvtType" : "stuEvtType").value;
+      const dueDate = document.getElementById(isAdmin ? "adminEvtDueDate" : "stuEvtDueDate").value;
+      const notifyEmail = document.getElementById(isAdmin ? "adminEvtEmail" : "stuEvtEmail").value.trim();
+      const notes = document.getElementById(isAdmin ? "adminEvtNotes" : "stuEvtNotes").value.trim();
+
+      const studentId = appState.currentSession ? appState.currentSession.studentId : "ADMIN";
+      const targetStudentId = isAdmin
+        ? document.getElementById("adminEvtTargetStudent").value
+        : studentId;
+
+      const newEvt = {
+        eventId: "EVT-" + Date.now(),
+        createdBy: isAdmin ? "ADMIN" : studentId,
+        targetStudentId,
+        title,
+        type,
+        dueDate,
+        notifyEmail,
+        notes,
+        reminderSent: false
+      };
+
+      appState.events.push(newEvt);
+      saveAppState();
+
+      if (appState.googleSheetsUrl) {
+        await fetch(appState.googleSheetsUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "saveEvent", ...newEvt })
+        }).catch(() => {});
+      }
+
+      e.target.reset();
+      if (isAdmin) renderAdminEventsList();
+      else renderStudentEventsList();
+      alert("Scheduled! Email reminders will be dispatched automatically by GitHub Actions when within 24 hours of the deadline.");
+    }
+
+    async function deleteScheduleEvent(eventId) {
+      if (!confirm("Remove this scheduled item?")) return;
+      appState.events = appState.events.filter(ev => ev.eventId !== eventId);
+      saveAppState();
+      renderAdminEventsList();
+      renderStudentEventsList();
+
+      if (appState.googleSheetsUrl) {
+        await fetch(appState.googleSheetsUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "deleteEvent", eventId })
+        }).catch(() => {});
+      }
+    }
+
+    function renderAdminEventsList() {
+      const container = document.getElementById("adminEventsListContainer");
+      if (!container) return;
+      if (!Array.isArray(appState.events) || appState.events.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No scheduled tests, deadlines, or reminders yet.</div>`;
+        return;
+      }
+      const sorted = [...appState.events].sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+      container.innerHTML = sorted.map(ev => {
+        const stu = appState.students.find(s => s.id === ev.targetStudentId);
+        const targetLabel = ev.targetStudentId === "ALL" ? "All Students" : (stu ? stu.name : ev.targetStudentId);
+        return `
+          <div class="p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 hover:bg-slate-50">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 text-[10px] font-extrabold rounded bg-blue-100 text-blue-800">${escapeHtmlText(ev.type)}</span>
+                <span class="font-bold text-sm text-slate-900">${escapeHtmlText(ev.title)}</span>
+                <span class="text-xs font-semibold text-slate-500">→ ${escapeHtmlText(targetLabel)}</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-1">
+                Due: <b class="text-slate-800">${escapeHtmlText(ev.dueDate.replace("T", " "))}</b>
+                ${ev.notifyEmail ? ` • Email Alert: <span class="text-blue-600">${escapeHtmlText(ev.notifyEmail)}</span>` : ""}
+                ${ev.notes ? ` • ${escapeHtmlText(ev.notes)}` : ""}
+              </div>
+            </div>
+            <button onclick="deleteScheduleEvent('${ev.eventId}')" class="px-3 py-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded border border-red-200">Delete</button>
+          </div>`;
+      }).join("");
+    }
+
+    function renderStudentEventsList() {
+      const container = document.getElementById("studentEventsListContainer");
+      const badge = document.getElementById("stuUpcomingBadge");
+      if (!appState.currentSession) return;
+      const myId = appState.currentSession.studentId;
+      const myEvents = (appState.events || []).filter(
+        ev => ev.targetStudentId === "ALL" || ev.targetStudentId === myId || ev.createdBy === myId
+      ).sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+
+      if (badge) badge.innerText = myEvents.length;
+      if (!container) return;
+
+      if (myEvents.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No upcoming deadlines or reminders. Create one above!</div>`;
+        return;
+      }
+
+      container.innerHTML = myEvents.map(ev => {
+        const isPersonal = ev.createdBy === myId;
+        return `
+          <div class="p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 hover:bg-slate-50">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 text-[10px] font-extrabold rounded ${ev.type === "TEST" ? "bg-purple-100 text-purple-800" : ev.type === "PROJECT" ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-800"}">${escapeHtmlText(ev.type)}</span>
+                <span class="font-bold text-sm text-slate-900">${escapeHtmlText(ev.title)}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${isPersonal ? "Personal" : "Assigned by Admin"}</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-1">
+                Due: <b class="text-slate-800">${escapeHtmlText(ev.dueDate.replace("T", " "))}</b>
+                ${ev.notes ? ` • ${escapeHtmlText(ev.notes)}` : ""}
+              </div>
+            </div>
+            ${isPersonal ? `<button onclick="deleteScheduleEvent('${ev.eventId}')" class="px-3 py-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded border border-red-200">Delete</button>` : ""}
+          </div>`;
+      }).join("");
+    }
+
+    function requestBrowserNotificationPermission() {
+      if (!("Notification" in window)) return alert("Browser notifications are not supported on this device.");
+      Notification.requestPermission().then(perm => {
+        if (perm === "granted") {
+          new Notification("Olympiad Portal Reminders Active", { body: "You will receive alerts for upcoming tests and deadlines." });
+        }
+      });
+    }
+
+    function checkLocalUpcomingReminders() {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const now = Date.now();
+      const in24h = now + 24 * 60 * 60 * 1000;
+      (appState.events || []).forEach(ev => {
+        const dueMs = new Date(ev.dueDate).getTime();
+        if (!isNaN(dueMs) && dueMs >= now && dueMs <= in24h) {
+          const shownKey = "notified_" + ev.eventId;
+          if (!safeGetStorage(shownKey)) {
+            new Notification(`Upcoming ${ev.type}: ${ev.title}`, { body: `Due: ${ev.dueDate.replace("T", " ")}` });
+            safeSetStorage(shownKey, "1");
+          }
+        }
+      });
+    }
+
+    // STUDENT DASHBOARD: GROUP & SUBJECT SORTING + TESTS
+    function switchStudentViewTab(tab) {
+      const isTests = tab === "tests";
+      document.getElementById("studentTestsSection").classList.toggle("hidden", !isTests);
+      document.getElementById("studentScheduleSection").classList.toggle("hidden", isTests);
+      document.getElementById("stuViewTabTests").className = isTests
+        ? "px-4 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white shadow transition"
+        : "px-4 py-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition";
+      document.getElementById("stuViewTabSchedule").className = !isTests
+        ? "px-4 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white shadow transition"
+        : "px-4 py-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition";
+      if (!isTests) renderStudentEventsList();
+    }
+
+    function setStudentGroupFilter(groupName) {
+      selectedStudentGroup = groupName;
+      document.querySelectorAll(".stu-group-btn").forEach(btn => {
+        const active = btn.getAttribute("data-group") === groupName;
+        btn.className = active
+          ? "stu-group-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow"
+          : "stu-group-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+      });
+      renderStudentDashboard();
+    }
+
+    function setStudentSubjectFilter(subName) {
+      selectedStudentSubject = subName;
+      document.querySelectorAll(".stu-sub-btn").forEach(btn => {
+        const active = btn.getAttribute("data-subject") === subName;
+        btn.className = active
+          ? "stu-sub-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-white"
+          : "stu-sub-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+      });
+      renderStudentDashboard();
+    }
+
+    function renderStudentDashboard() {
+      const currentStudent = appState.students.find(s => s.id === appState.currentSession.studentId);
+      if (!currentStudent) return;
+
+      document.getElementById("studentProfileName").innerText = currentStudent.name;
+      document.getElementById("studentProfileRoll").innerText = "DOB: " + currentStudent.dob;
+      document.getElementById("studentAvatarInitials").innerText = currentStudent.name.split(" ").map(n => n[0]).join("");
+
+      const myAssignments = appState.assignments.filter(a => a.studentId === currentStudent.id);
+      document.getElementById("statAssignedCount").innerText = myAssignments.length;
+      document.getElementById("statAttemptedCount").innerText = myAssignments.filter(a => a.status === "ATTEMPTED").length;
+
+      const filteredAssignments = myAssignments.filter(ass => {
+        const resolvedId = resolvePaperId(ass.paperId, ass.paperTitle);
+        if (resolvedId && resolvedId !== ass.paperId) ass.paperId = resolvedId;
+        const paper = TEST_PAPERS[ass.paperId] || { group: "Miscellaneous", subject: "General" };
+        const pGroup = (paper.group || "Miscellaneous").trim().toLowerCase();
+        const pSubject = (paper.subject || "General").trim().toLowerCase();
+        const gOk = selectedStudentGroup === "ALL" || pGroup === selectedStudentGroup.toLowerCase();
+        const sOk = selectedStudentSubject === "ALL" || pSubject === selectedStudentSubject.toLowerCase();
+        return gOk && sOk;
+      });
+
+      const container = document.getElementById("studentAssignedTestsContainer");
+      container.innerHTML = "";
+
+      if (filteredAssignments.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-xl border border-slate-200 p-8 text-center space-y-2">
+          <div class="text-sm font-bold text-slate-700">No tests match the selected Group (${escapeHtmlText(selectedStudentGroup)}) and Subject (${escapeHtmlText(selectedStudentSubject)}).</div>
+          <div class="text-xs text-slate-500">Switch filters above or click Sync to check for newly assigned papers.</div>
+        </div>`;
+        return;
+      }
+
+      filteredAssignments.forEach(ass => {
+        const paper = TEST_PAPERS[ass.paperId] || {
+          id: ass.paperId,
+          title: ass.paperTitle || ass.paperId,
+          subtitle: "Assigned Paper",
+          group: "Miscellaneous",
+          subject: "General",
+          durationMinutes: 40
+        };
+        const reattemptsUsed = typeof ass.reattemptsUsed === "number" ? ass.reattemptsUsed : 0;
+        const reattemptsLeft = Math.max(0, MAX_REATTEMPTS - reattemptsUsed);
+        const isAttempted = ass.status === "ATTEMPTED";
+        const cleanDate = formatCleanDate(ass.attemptDate);
+
+        container.innerHTML += `
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between space-y-4 hover:shadow-md transition">
+            <div>
+              <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtmlText(paper.group || "Miscellaneous")}</span>
+                  <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtmlText(paper.subject || "General")}</span>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${isAttempted ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}">
+                  ${isAttempted ? "✔ Attempted" : "⏳ Not Attempted"}
+                </span>
+              </div>
+              <h4 class="text-lg font-bold text-slate-900 math-text mt-2">${escapeHtmlText(paper.title)}</h4>
+              <p class="text-xs text-slate-500 mt-1">${paper.durationMinutes} Mins • Reattempts Left: ${reattemptsLeft}/${MAX_REATTEMPTS}</p>
+            </div>
+            <div class="border-t border-slate-100 pt-4 flex flex-wrap justify-between items-center gap-2">
+              ${isAttempted ? `
+                <div class="text-xs text-slate-500">Main Score: <b class="text-blue-600 text-sm">${(Array.isArray(ass.attemptHistory) && ass.attemptHistory[0]) ? ass.attemptHistory[0].score : (ass.score ?? "-")}</b>${cleanDate ? ` (${cleanDate})` : ""}</div>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="launchResultsPortal('${ass.paperId}')" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow transition">📊 Performance Analysis</button>
+                  ${reattemptsLeft > 0 ? `<button onclick="startTestReattempt('${ass.paperId}')" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-lg shadow transition">🔄 Reattempt</button>` : ""}
+                </div>
+              ` : `
+                <button onclick="prepareExamStart('${ass.paperId}')" class="px-5 py-2 bg-green-600 hover:bg-green-700 text-white font-bold text-xs rounded-lg shadow transition">🚀 Start Exam</button>
+              `}
+            </div>
+          </div>`;
+      });
+    }
+
+    function startTestReattempt(paperId) {
+      const ass = appState.assignments.find(
+        a => a.studentId === appState.currentSession.studentId && a.paperId === paperId
+      );
+      if (!ass) return;
+      const used = typeof ass.reattemptsUsed === "number" ? ass.reattemptsUsed : 0;
+      if (used >= MAX_REATTEMPTS) return alert("Maximum of 3 reattempts reached.");
+      ass.reattemptsUsed = used + 1;
+      ass.status = "NOT_ATTEMPTED";
+      ass.userAnswers = {};
+      ass.userStatus = [];
+      saveAppState();
+      prepareExamStart(paperId);
+    }
+
+    function returnToStudentProfile() {
+      showScreen("studentDashboardScreen");
+      renderStudentDashboard();
+    }
+
+    // EXAM EXECUTION
+    function prepareExamStart(paperId) {
+      activePaper = TEST_PAPERS[paperId];
+      const student = appState.students.find(s => s.id === appState.currentSession.studentId);
+      document.getElementById("startPaperTitle").innerText = activePaper.title;
+      document.getElementById("startPaperSubtitle").innerText = `${activePaper.group || "Miscellaneous"} • ${activePaper.subject || "General"}`;
+      document.getElementById("startCandidateDisplay").innerText = student ? student.name : "Student";
+      document.getElementById("startInstructionsList").innerHTML = (activePaper.instructions || []).map(i => `<li>${i}</li>`).join("");
+      showScreen("startScreen");
+    }
+
+    async function initCamera(videoElemId) {
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const videoElem = document.getElementById(videoElemId);
+        if (videoElem) videoElem.srcObject = cameraStream;
+        document.getElementById("cameraStatus").innerText = "Camera Active";
+        document.getElementById("cameraStatus").className = "ml-3 text-xs font-bold text-green-600";
+      } catch (err) {
+        alert("Webcam unavailable or permission denied.");
+      }
+    }
+
+    function launchExamNow() {
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      if (!ass.userAnswers) ass.userAnswers = {};
+      if (!ass.userStatus || ass.userStatus.length === 0) {
+        ass.userStatus = Array(activePaper.questions.length).fill("unvisited");
+      }
+      const student = appState.students.find(s => s.id === appState.currentSession.studentId);
+      document.getElementById("examHeaderTitle").innerText = activePaper.title;
+      document.getElementById("dispCandidateName").innerText = student ? student.name : "Student";
+      examTimeRemaining = (activePaper.durationMinutes || 40) * 60;
+      currentIdx = 0;
+      showScreen("examScreen");
+      startExamTimer();
+      loadQuestion(0);
+    }
+
+    function loadQuestion(idx) {
+      currentIdx = idx;
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      if (ass.userStatus[idx] === "unvisited") ass.userStatus[idx] = "unanswered";
+
+      const q = activePaper.questions[idx];
+      document.getElementById("qNum").innerText = q.id + ".";
+      document.getElementById("qText").innerHTML = q.text || "";
+      document.getElementById("sectionHeading").innerText = q.section;
+      document.getElementById("qProgressBadge").innerText = `Question ${idx + 1} of ${activePaper.questions.length}`;
+
+      const mcqBox = document.getElementById("mcqOptions");
+      const fillBox = document.getElementById("fillOption");
+
+      if (q.type === "MCQ") {
+        mcqBox.classList.remove("hidden");
+        fillBox.classList.add("hidden");
+        mcqBox.innerHTML = q.options.map((opt, oIdx) => {
+          const val = String.fromCharCode(65 + oIdx);
+          const checked = ass.userAnswers[q.id] === val ? "checked" : "";
+          return `
+            <label class="flex items-center p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50/50 cursor-pointer transition">
+              <input type="radio" name="optRadio" value="${val}" ${checked} onchange="recordMcqAnswer('${val}')" class="w-4 h-4 text-blue-600 mr-3">
+              <span class="text-sm font-semibold text-slate-800 math-text">${opt}</span>
+            </label>`;
+        }).join("");
+      } else {
+        mcqBox.classList.add("hidden");
+        fillBox.classList.remove("hidden");
+        document.getElementById("fillVal").value = ass.userAnswers[q.id] || "";
+      }
+
+      renderPalette();
+      saveAppState();
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        MathJax.typesetPromise([document.getElementById("qText"), document.getElementById("mcqOptions")]);
+      }
+    }
+
+    function recordMcqAnswer(val) {
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      ass.userAnswers[activePaper.questions[currentIdx].id] = val;
+      if (ass.userStatus[currentIdx] !== "review") ass.userStatus[currentIdx] = "answered";
+      renderPalette();
+      saveAppState();
+    }
+
+    function recordFillAnswer() {
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      const val = document.getElementById("fillVal").value.trim();
+      const qId = activePaper.questions[currentIdx].id;
+      if (val !== "") {
+        ass.userAnswers[qId] = val;
+        if (ass.userStatus[currentIdx] !== "review") ass.userStatus[currentIdx] = "answered";
+      } else {
+        delete ass.userAnswers[qId];
+        if (ass.userStatus[currentIdx] !== "review") ass.userStatus[currentIdx] = "unanswered";
+      }
+      renderPalette();
+      saveAppState();
+    }
+
+    function toggleReview() {
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      const qId = activePaper.questions[currentIdx].id;
+      ass.userStatus[currentIdx] = (ass.userStatus[currentIdx] === "review") ? (ass.userAnswers[qId] ? "answered" : "unanswered") : "review";
+      renderPalette();
+      saveAppState();
+    }
+
+    function navigate(dir) {
+      const target = currentIdx + dir;
+      if (target >= 0 && target < activePaper.questions.length) loadQuestion(target);
+    }
+
+    function renderPalette() {
+      const grid = document.getElementById("paletteGrid");
+      grid.innerHTML = "";
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      activePaper.questions.forEach((q, idx) => {
+        const btn = document.createElement("button");
+        btn.className = `palette-btn ${ass.userStatus[idx] || "unvisited"}`;
+        if (idx === currentIdx) btn.classList.add("active");
+        btn.innerText = q.id;
+        btn.onclick = () => loadQuestion(idx);
+        grid.appendChild(btn);
+      });
+    }
+
+    function startExamTimer() {
+      clearInterval(examInterval);
+      examInterval = setInterval(() => {
+        if (examTimeRemaining <= 0) {
+          clearInterval(examInterval);
+          confirmFinalSubmission();
+          return;
+        }
+        examTimeRemaining--;
+        const h = Math.floor(examTimeRemaining / 3600);
+        const m = Math.floor((examTimeRemaining % 3600) / 60);
+        const s = examTimeRemaining % 60;
+        document.getElementById("examTimer").innerText = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }, 1000);
+    }
+
+    function openSubmitModal() {
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      const attempted = Object.keys(ass.userAnswers).length;
+      const review = ass.userStatus.filter(s => s === "review").length;
+      document.getElementById("mTotalQ").innerText = activePaper.questions.length;
+      document.getElementById("mAttempted").innerText = attempted;
+      document.getElementById("mReview").innerText = review;
+      document.getElementById("mUnattempted").innerText = activePaper.questions.length - attempted;
+      document.getElementById("submitModal").classList.add("active");
+    }
+
+    function closeSubmitModal() {
+      document.getElementById("submitModal").classList.remove("active");
+    }
+
+    function getAttemptLabelByIndex(idx) {
+      return idx === 0 ? "Main-Test" : `Reattempt-${idx}`;
+    }
+
+    function getNormalizedAttemptHistory(ass) {
+      if (!ass) return [];
+      const history = Array.isArray(ass.attemptHistory) ? ass.attemptHistory : [];
+      if (history.length > 0) {
+        return history.map((entry, idx) => ({
+          ...entry,
+          attemptIndex: entry.attemptIndex !== undefined ? entry.attemptIndex : idx,
+          label: entry.label || getAttemptLabelByIndex(idx),
+          attemptDate: formatCleanDate(entry.attemptDate) || formatCleanDate(ass.attemptDate) || "Recorded",
+          userAnswers: entry.userAnswers || {},
+          userStatus: Array.isArray(entry.userStatus) ? entry.userStatus : []
+        }));
+      }
+      if (ass.status === "ATTEMPTED" || (ass.score !== null && ass.score !== undefined)) {
+        return [{
+          attemptIndex: 0,
+          label: "Main-Test",
+          attemptDate: formatCleanDate(ass.attemptDate) || "Recorded",
+          score: ass.score ?? "0.00",
+          accuracy: "0.0",
+          userAnswers: ass.userAnswers || {},
+          userStatus: Array.isArray(ass.userStatus) ? ass.userStatus : []
+        }];
+      }
+      return [];
+    }
+
+    function getSelectedAttemptRecord(ass) {
+      const history = getNormalizedAttemptHistory(ass);
+      if (history.length === 0) return null;
+      const safeIdx = (selectedAttemptIdx >= 0 && selectedAttemptIdx < history.length) ? selectedAttemptIdx : history.length - 1;
+      selectedAttemptIdx = safeIdx;
+      return history[safeIdx];
+    }
+
+    function calculateScoresForPaper(paper, userAns) {
+      let totalCorrect = 0, totalIncorrect = 0, totalSkipped = 0, totalScore = 0;
+      const sections = {};
+      paper.questions.forEach(q => {
+        if (!sections[q.section]) sections[q.section] = { score: 0, correct: 0, incorrect: 0, skipped: 0 };
+        const ans = userAns[q.id] !== undefined ? userAns[q.id] : userAns[String(q.id)];
+        if (!ans || String(ans).trim() === "") {
+          totalSkipped++;
+          sections[q.section].skipped++;
+        } else if (ans.toString().trim().toLowerCase() === q.answer.toString().trim().toLowerCase()) {
+          totalCorrect++;
+          const pts = q.positiveMarks !== undefined ? q.positiveMarks : 1;
+          totalScore += pts;
+          sections[q.section].correct++;
+          sections[q.section].score += pts;
+        } else {
+          totalIncorrect++;
+          const pen = q.negativeMarks !== undefined ? q.negativeMarks : 0;
+          totalScore -= pen;
+          sections[q.section].incorrect++;
+          sections[q.section].score -= pen;
+        }
+      });
+      const attempted = totalCorrect + totalIncorrect;
+      const overallAccuracy = attempted > 0 ? ((totalCorrect / attempted) * 100).toFixed(1) : "0.0";
+      return { totalScore: totalScore.toFixed(2), totalCorrect, totalIncorrect, totalSkipped, overallAccuracy, sections };
+    }
+
+    function getEffectiveAttemptStats(paper, record) {
+      const hasAnswers = record && record.userAnswers && Object.keys(record.userAnswers).length > 0;
+      const hasQuestions = paper && Array.isArray(paper.questions) && paper.questions.length > 0;
+      if (hasAnswers && hasQuestions) return calculateScoresForPaper(paper, record.userAnswers);
+
+      const storedScore = (record && record.score !== undefined && record.score !== null && !isNaN(parseFloat(record.score)))
+        ? Number(record.score).toFixed(2)
+        : "0.00";
+      const storedAcc = (record && record.accuracy) ? String(record.accuracy).replace(/%$/, "") : "0.0";
+      return {
+        totalScore: storedScore,
+        overallAccuracy: storedAcc,
+        totalCorrect: record?.totalCorrect ?? "-",
+        totalIncorrect: record?.totalIncorrect ?? 0,
+        totalSkipped: record?.totalSkipped ?? 0,
+        sections: record?.sections || {}
+      };
+    }
+
+    function confirmFinalSubmission() {
+      closeSubmitModal();
+      clearInterval(examInterval);
+
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      ass.status = "ATTEMPTED";
+      ass.attemptDate = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+      if (!Array.isArray(ass.attemptHistory)) ass.attemptHistory = [];
+
+      const nextIdx = ass.attemptHistory.length;
+      const attemptLabel = getAttemptLabelByIndex(nextIdx);
+      const submittedAnswers = { ...(ass.userAnswers || {}) };
+      const submittedStatuses = Array.isArray(ass.userStatus) ? [...ass.userStatus] : [];
+      const stats = calculateScoresForPaper(activePaper, submittedAnswers);
+
+      ass.attemptHistory.push({
+        attemptIndex: nextIdx,
+        label: attemptLabel,
+        attemptDate: ass.attemptDate,
+        score: stats.totalScore,
+        accuracy: stats.overallAccuracy,
+        totalCorrect: stats.totalCorrect,
+        totalIncorrect: stats.totalIncorrect,
+        totalSkipped: stats.totalSkipped,
+        sections: stats.sections,
+        userAnswers: submittedAnswers,
+        userStatus: submittedStatuses
+      });
+
+      const scoreBySlot = [null, null, null, null];
+      for (let i = 0; i < Math.min(4, ass.attemptHistory.length); i++) {
+        scoreBySlot[i] = ass.attemptHistory[i].score;
+      }
+      ass.score = scoreBySlot[0] ?? stats.totalScore;
+      selectedAttemptIdx = nextIdx;
+      saveAppState();
+
+      if (appState.googleSheetsUrl) {
+        const student = appState.students.find(s => s.id === appState.currentSession.studentId);
+        fetch(appState.googleSheetsUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "submitResult",
+            studentId: student ? student.id : "UNKNOWN",
+            studentName: student ? student.name : "Student",
+            testId: activePaper.id,
+            testTitle: activePaper.title,
+            attemptLabel,
+            attemptNumber: nextIdx + 1,
+            attemptDate: ass.attemptDate,
+            score: stats.totalScore,
+            mainScore: ass.score,
+            reattempt1Score: scoreBySlot[1],
+            reattempt2Score: scoreBySlot[2],
+            reattempt3Score: scoreBySlot[3],
+            accuracy: stats.overallAccuracy,
+            userAnswers: submittedAnswers,
+            userStatus: submittedStatuses,
+            details: { ...stats, attemptDate: ass.attemptDate, userAnswers: submittedAnswers, userStatus: submittedStatuses }
+          })
+        }).catch(() => {});
+      }
+
+      launchResultsPortal(activePaper.id, nextIdx);
+    }
+
+    function onAttemptDropdownChange(val) {
+      const idx = parseInt(val, 10);
+      if (!isNaN(idx)) {
+        selectedAttemptIdx = idx;
+        renderSelectedAttemptAnalysis();
+      }
+    }
+
+    function renderSelectedAttemptAnalysis() {
+      if (!activePaper || !appState.currentSession) return;
+      const student = appState.students.find(s => s.id === appState.currentSession.studentId);
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      const history = getNormalizedAttemptHistory(ass);
+      const currentRecord = getSelectedAttemptRecord(ass) || {
+        attemptIndex: 0,
+        label: "Main-Test",
+        attemptDate: formatCleanDate(ass?.attemptDate) || "Today",
+        score: ass?.score || "0.00",
+        accuracy: "0.0",
+        userAnswers: ass?.userAnswers || {}
+      };
+
+      const dropdown = document.getElementById("attemptSelectorDropdown");
+      const cardsContainer = document.getElementById("attemptHistoryCards");
+      if (dropdown) {
+        dropdown.innerHTML = history.map((item, idx) => {
+          const st = getEffectiveAttemptStats(activePaper, item);
+          return `<option value="${idx}" ${idx === selectedAttemptIdx ? "selected" : ""}>${item.label} (${st.totalScore})</option>`;
+        }).join("");
+      }
+      if (cardsContainer) {
+        cardsContainer.innerHTML = history.map((item, idx) => {
+          const st = getEffectiveAttemptStats(activePaper, item);
+          const isSel = idx === selectedAttemptIdx;
+          return `
+            <button type="button" onclick="selectedAttemptIdx=${idx};renderSelectedAttemptAnalysis();" class="text-left p-3 rounded-lg border transition ${isSel ? "bg-blue-50 border-blue-500 ring-2 ring-blue-200" : "bg-slate-50 border-slate-200 hover:bg-slate-100"}">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-extrabold ${isSel ? "text-blue-700" : "text-slate-800"}">${item.label}</span>
+                <span class="text-[11px] text-slate-500">${item.attemptDate}</span>
+              </div>
+              <div class="text-base font-black text-slate-900">${st.totalScore} / ${activePaper.totalMarks}</div>
+              <div class="text-[11px] font-semibold text-green-700 mt-0.5">Accuracy: ${st.overallAccuracy}%</div>
+            </button>`;
+        }).join("");
+      }
+
+      const stats = getEffectiveAttemptStats(activePaper, currentRecord);
+      document.getElementById("dashAttemptBadge").innerText = currentRecord.label;
+      document.getElementById("dashPaperTitle").innerText = activePaper.title;
+      document.getElementById("dashCandidateName").innerText = student ? student.name : "Candidate";
+      document.getElementById("dashDate").innerText = currentRecord.attemptDate || "Today";
+      document.getElementById("dashScore").innerText = `${stats.totalScore} / ${activePaper.totalMarks}`;
+      document.getElementById("dashAccuracy").innerText = `${stats.overallAccuracy}%`;
+      document.getElementById("dashCorrectCount").innerText = `${stats.totalCorrect} / ${activePaper.questions.length}`;
+      document.getElementById("dashIncorrectCount").innerText = `${(Number(stats.totalIncorrect) || 0) + (Number(stats.totalSkipped) || 0)}`;
+
+      const tbody = document.getElementById("dashSectionTableBody");
+      const secKeys = Object.keys(stats.sections || {});
+      tbody.innerHTML = secKeys.length === 0
+        ? `<tr><td colspan="6" class="p-4 text-center text-xs text-slate-500">Overall Score: <b>${stats.totalScore}</b> | Accuracy: <b>${stats.overallAccuracy}%</b></td></tr>`
+        : secKeys.map(secKey => {
+            const sec = stats.sections[secKey];
+            const acc = (sec.correct + sec.incorrect) > 0 ? ((sec.correct / (sec.correct + sec.incorrect)) * 100).toFixed(1) : "0.0";
+            return `<tr><td class="p-4 font-bold text-slate-900">${escapeHtmlText(secKey)}</td><td class="p-4 font-extrabold text-blue-600">${Number(sec.score || 0).toFixed(2)}</td><td class="p-4 text-green-600 font-bold">${sec.correct}</td><td class="p-4 text-red-500 font-bold">${sec.incorrect}</td><td class="p-4 text-slate-400 font-bold">${sec.skipped}</td><td class="p-4 font-semibold">${acc}%</td></tr>`;
+          }).join("");
+
+      const respBody = document.getElementById("dashResponsesTableBody");
+      const userAnswers = currentRecord.userAnswers || {};
+      let markedCount = 0;
+      respBody.innerHTML = activePaper.questions.map((q, idx) => {
+        const rawAns = userAnswers[q.id] !== undefined ? userAnswers[q.id] : userAnswers[String(q.id)];
+        const hasAns = rawAns !== undefined && rawAns !== null && String(rawAns).trim() !== "";
+        if (hasAns) markedCount++;
+        const isCorrect = hasAns && String(rawAns).trim().toLowerCase() === String(q.answer || "").trim().toLowerCase();
+        const badge = !hasAns
+          ? `<span class="px-2 py-0.5 bg-slate-100 text-slate-500 font-bold text-xs rounded-full">Skipped</span>`
+          : isCorrect
+            ? `<span class="px-2 py-0.5 bg-green-100 text-green-700 font-bold text-xs rounded-full">✔ Correct</span>`
+            : `<span class="px-2 py-0.5 bg-red-100 text-red-600 font-bold text-xs rounded-full">✘ Incorrect</span>`;
+        return `<tr><td class="p-3.5 font-bold">Q${q.id || idx + 1}</td><td class="p-3.5 text-xs text-slate-600">${escapeHtmlText(q.section)}</td><td class="p-3.5 font-bold ${hasAns ? "text-blue-700" : "text-slate-400"}">${escapeHtmlText(hasAns ? rawAns : "Not Marked")}</td><td class="p-3.5 font-bold text-green-700">${escapeHtmlText(q.answer)}</td><td class="p-3.5">${badge}</td></tr>`;
+      }).join("");
+      document.getElementById("dashMarkedCountBadge").innerText = `${markedCount} / ${activePaper.questions.length} Marked`;
+    }
+
+    function launchResultsPortal(paperId, targetAttemptIdx = null) {
+      activePaper = TEST_PAPERS[paperId];
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === paperId);
+      const history = getNormalizedAttemptHistory(ass);
+      selectedAttemptIdx = (typeof targetAttemptIdx === "number" && targetAttemptIdx >= 0 && targetAttemptIdx < history.length)
+        ? targetAttemptIdx
+        : Math.max(0, history.length - 1);
+      renderSelectedAttemptAnalysis();
+      showScreen("dashboardScreen");
+    }
+
+    function showDashboard() {
+      renderSelectedAttemptAnalysis();
+      showScreen("dashboardScreen");
+    }
+
+    function showSolutionsPortal() {
+      showScreen("solutionsScreen");
+      renderSolPalette();
+      loadSolution(0);
+    }
+
+    function filterSolutions(type) {
+      currentFilter = type;
+      renderSolPalette();
+    }
+
+    function renderSolPalette() {
+      const grid = document.getElementById("solPaletteGrid");
+      grid.innerHTML = "";
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      const rec = getSelectedAttemptRecord(ass);
+      const answersMap = rec?.userAnswers || {};
+
+      activePaper.questions.forEach((q, idx) => {
+        const uAns = answersMap[q.id] !== undefined ? answersMap[q.id] : answersMap[String(q.id)];
+        let status = "skipped";
+        if (uAns && String(uAns).trim() !== "") {
+          status = (uAns.toString().trim().toLowerCase() === q.answer.toString().trim().toLowerCase()) ? "correct" : "incorrect";
+        }
+        if (currentFilter === "all" || currentFilter === status) {
+          const btn = document.createElement("button");
+          btn.className = `palette-btn ${status === "correct" ? "answered" : status === "incorrect" ? "unanswered" : ""}`;
+          if (idx === currentSolIdx) btn.classList.add("active");
+          btn.innerText = q.id;
+          btn.onclick = () => loadSolution(idx);
+          grid.appendChild(btn);
+        }
+      });
+    }
+
+    function loadSolution(idx) {
+      currentSolIdx = idx;
+      const q = activePaper.questions[idx];
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      const rec = getSelectedAttemptRecord(ass);
+      const answersMap = rec?.userAnswers || {};
+      const userAns = answersMap[q.id] !== undefined ? answersMap[q.id] : answersMap[String(q.id)];
+
+      document.getElementById("solQNum").innerText = q.id + ".";
+      document.getElementById("solQText").innerHTML = q.text;
+      document.getElementById("solPartTitle").innerText = `${q.section} (${rec ? rec.label : "Main-Test"})`;
+
+      const badge = document.getElementById("solBadge");
+      if (!userAns || String(userAns).trim() === "") {
+        badge.className = "inline-block px-3 py-1 rounded-md text-xs font-bold uppercase mb-4 bg-slate-100 text-slate-600";
+        badge.innerText = "SKIPPED";
+      } else if (userAns.toString().trim().toLowerCase() === q.answer.toString().trim().toLowerCase()) {
+        badge.className = "inline-block px-3 py-1 rounded-md text-xs font-bold uppercase mb-4 bg-green-100 text-green-700";
+        badge.innerText = "CORRECT";
+      } else {
+        badge.className = "inline-block px-3 py-1 rounded-md text-xs font-bold uppercase mb-4 bg-red-100 text-red-600";
+        badge.innerText = "INCORRECT";
+      }
+
+      document.getElementById("solUserAns").innerText = (userAns && String(userAns).trim() !== "") ? userAns : "Not Attempted";
+      document.getElementById("solCorrectAns").innerText = q.answer;
+      document.getElementById("solExplanation").innerHTML = (q.solution || "").toString().replace(/\r?\n/g, "<br>");
+
+      renderSolPalette();
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        MathJax.typesetPromise([document.getElementById("solQText"), document.getElementById("solExplanation")]);
+      }
+    }
+
+    // PDF EXPORT HELPERS
+    async function renderElementToPDF(htmlContent, filename) {
+      const host = document.createElement("div");
+      host.style.position = "fixed";
+      host.style.left = "-10000px";
+      host.style.top = "0";
+      host.style.width = "186mm";
+      host.style.background = "#ffffff";
+      const container = document.createElement("div");
+      container.className = "pdf-export-root";
+      container.innerHTML = htmlContent;
+      host.appendChild(container);
+      document.body.appendChild(host);
+      try {
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const canvas = await html2canvas(container, { scale: 2, backgroundColor: "#ffffff" });
+        const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+        const imgWidth = 186;
+        const pageHeight = 273;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        let heightLeft = imgHeight;
+        let position = 12;
+        const imgData = canvas.toDataURL("image/jpeg", 0.96);
+        pdf.addImage(imgData, "JPEG", 12, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+        while (heightLeft > 0) {
+          position = heightLeft - imgHeight + 12;
+          pdf.addPage();
+          pdf.addImage(imgData, "JPEG", 12, position, imgWidth, imgHeight);
+          heightLeft -= pageHeight;
+        }
+        pdf.save(filename);
+      } finally {
+        if (host.parentNode) host.parentNode.removeChild(host);
+      }
+    }
+
+    async function generateQuestionPaperPDF() {
+      if (!activePaper) return;
+      const html = `
+        <div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:12px;">
+          <h1 style="font-size:15pt;margin:0;">${escapeHtmlText(activePaper.title)}</h1>
+          <p style="font-size:9pt;color:#475569;margin:4px 0 0;">${escapeHtmlText(activePaper.group || "")} • ${escapeHtmlText(activePaper.subject || "")} | Duration: ${activePaper.durationMinutes} Mins</p>
+        </div>
+        ${activePaper.questions.map(q => `
+          <div class="pdf-q-item">
+            <div style="font-size:10pt;"><b>Q${q.id}.</b> ${q.text}</div>
+            ${Array.isArray(q.options) ? `<div style="padding-left:14px;font-size:9.5pt;margin-top:4px;">${q.options.map(o => `<div>${o}</div>`).join("")}</div>` : ""}
+          </div>
+        `).join("")}
+      `;
+      await renderElementToPDF(html, `${activePaper.id}_Paper.pdf`);
+    }
+
+    async function generatePerformancePDF() {
+      if (!activePaper) return;
+      const student = appState.students.find(s => s.id === appState.currentSession.studentId);
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      const rec = getSelectedAttemptRecord(ass);
+      const stats = getEffectiveAttemptStats(activePaper, rec);
+      const html = `
+        <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:12px;">
+          <h1 style="font-size:15pt;margin:0;">${escapeHtmlText(activePaper.title)} — Performance Report</h1>
+          <p style="font-size:9.5pt;margin:4px 0 0;">Candidate: <b>${escapeHtmlText(student?.name || "Student")}</b> | Attempt: <b>${escapeHtmlText(rec?.label || "Main-Test")}</b> | Score: <b>${stats.totalScore} / ${activePaper.totalMarks}</b> | Accuracy: <b>${stats.overallAccuracy}%</b></p>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:9pt;">
+          <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:6px;">Q.No</th><th style="border:1px solid #cbd5e1;padding:6px;">Marked</th><th style="border:1px solid #cbd5e1;padding:6px;">Key</th></tr></thead>
+          <tbody>
+            ${activePaper.questions.map(q => {
+              const ans = rec?.userAnswers?.[q.id] || "-";
+              return `<tr><td style="border:1px solid #cbd5e1;padding:5px;">Q${q.id}</td><td style="border:1px solid #cbd5e1;padding:5px;">${escapeHtmlText(ans)}</td><td style="border:1px solid #cbd5e1;padding:5px;">${escapeHtmlText(q.answer)}</td></tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+      await renderElementToPDF(html, `${(student?.name || "Student").replace(/\s+/g, "_")}_Report.pdf`);
+    }
+
+    // PWA / INSTALL APP IN PHONE SUPPORT
+    let deferredInstallPrompt = null;
+
+    function generateAppIconDataUrl(size) {
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.roundRect(0, 0, size, size, Math.round(size * 0.2));
+      ctx.fill();
+
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.roundRect(Math.round(size * 0.14), Math.round(size * 0.14), Math.round(size * 0.72), Math.round(size * 0.72), Math.round(size * 0.14));
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `900 ${Math.round(size * 0.44)}px Inter, Arial, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Σ", size / 2, size / 2 + Math.round(size * 0.02));
+      return canvas.toDataURL("image/png");
+    }
+
+    function setupPwaManifestAndServiceWorker() {
+      try {
+        const icon192 = generateAppIconDataUrl(192);
+        const icon512 = generateAppIconDataUrl(512);
+        const appleIcon = document.getElementById("pwaAppleTouchIcon");
+        if (appleIcon) appleIcon.href = icon192;
+
+        const manifestObj = {
+          name: "Educational Test & Assessment Portal",
+          short_name: "Olympiad Portal",
+          description: "National & International Olympiad & Academic Assessment Portal",
+          start_url: "./",
+          scope: "./",
+          display: "standalone",
+          background_color: "#f8fafc",
+          theme_color: "#0f172a",
+          icons: [
+            { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
+            { src: icon512, sizes: "512x512", type: "image/png", purpose: "any" }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById("pwaManifestLink");
+        if (manifestLink) manifestLink.href = manifestUrl;
+
+        if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+          const swCode = `
+            const CACHE_NAME = "olympiad-portal-v1";
+            self.addEventListener("install", (event) => {
+              self.skipWaiting();
+            });
+            self.addEventListener("activate", (event) => {
+              event.waitUntil(self.clients.claim());
+            });
+            self.addEventListener("fetch", (event) => {
+              if (event.request.method !== "GET") return;
+              event.respondWith(
+                fetch(event.request).catch(() => caches.match(event.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (e) {
+        console.log("PWA init note:", e);
+      }
+      refreshInstallButtonVisibility();
+    }
+
+    function isStandaloneApp() {
+      return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    }
+
+    function isIosDevice() {
+      return /iphone|ipad|ipod/i.test(navigator.userAgent || "");
+    }
+
+    function refreshInstallButtonVisibility() {
+      const headerBtn = document.getElementById("installAppHeaderBtn");
+      const banner = document.getElementById("installAppLandingBanner");
+      const subtitle = document.getElementById("installAppSubtitle");
+      if (isStandaloneApp()) {
+        if (headerBtn) headerBtn.classList.add("hidden");
+        if (banner) banner.classList.add("hidden");
+        return;
+      }
+      if (headerBtn) {
+        headerBtn.classList.remove("hidden");
+        headerBtn.classList.add("inline-flex");
+      }
+      if (banner) {
+        banner.classList.remove("hidden");
+      }
+      if (subtitle) {
+        subtitle.innerText = deferredInstallPrompt
+          ? "Tap Install App in Phone to add this portal directly to your home screen."
+          : (isIosDevice()
+            ? "On iPhone/iPad Safari, tap Share and choose 'Add to Home Screen'."
+            : "Add this portal to your phone home screen for quick full-screen access.");
+      }
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      refreshInstallButtonVisibility();
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      refreshInstallButtonVisibility();
+      alert("App installed on your phone!");
+    });
+
+    async function triggerInstallApp() {
+      if (isStandaloneApp()) {
+        return alert("This app is already running in standalone mode on your phone.");
+      }
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        refreshInstallButtonVisibility();
+        if (choice && choice.outcome === "accepted") {
+          alert("Installing app to your phone...");
+        }
+        return;
+      }
+      openInstallGuideModal();
+    }
+
+    function openInstallGuideModal() {
+      const modal = document.getElementById("installGuideModal");
+      const stepsEl = document.getElementById("installGuideSteps");
+      if (!modal || !stepsEl) return;
+
+      if (isIosDevice()) {
+        stepsEl.innerHTML = `
+          <li>Open this link in <b>Safari</b> on your iPhone or iPad.</li>
+          <li>Tap the <b>Share</b> icon (square with an up arrow) at the bottom or top bar.</li>
+          <li>Scroll down and tap <b>Add to Home Screen</b>, then tap <b>Add</b>.</li>
+        `;
+      } else {
+        stepsEl.innerHTML = `
+          <li>Open this portal in <b>Chrome</b>, <b>Edge</b>, or <b>Samsung Internet</b> on your phone.</li>
+          <li>Tap the browser menu (<b>⋮</b> three dots in the top-right corner).</li>
+          <li>Select <b>Install app</b> or <b>Add to Home screen</b> and confirm.</li>
+        `;
+      }
+      modal.classList.add("active");
+    }
+
+    function closeInstallGuideModal() {
+      const modal = document.getElementById("installGuideModal");
+      if (modal) modal.classList.remove("active");
+    }
+
+    window.onload = function() { setupPwaManifestAndServiceWorker(); initPortal(); };
+  </script>
+
+  <!-- INSTALL APP INSTRUCTIONS MODAL (FOR iOS / BROWSERS WITHOUT PROMPT) -->
+  <div class="modal-overlay" id="installGuideModal">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 m-4">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-extrabold text-slate-900">📲 Install App in Phone</h3>
+        <button onclick="closeInstallGuideModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <p id="installGuideIntro" class="text-xs text-slate-600 mb-4">Follow the steps below to add this app to your phone's home screen:</p>
+      <ol id="installGuideSteps" class="list-decimal pl-5 space-y-2 text-xs text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-5"></ol>
+      <button onclick="closeInstallGuideModal()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg transition">
+        Got It
+      </button>
+    </div>
+  </div>
+
+</body>
+</html>
