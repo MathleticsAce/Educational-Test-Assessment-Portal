@@ -35,6 +35,13 @@
     .pdf-math-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: 0.85em; line-height: 1.05; margin: 0 2px; }
     .pdf-math-frac > span:first-child { border-bottom: 1px solid #0f172a; padding: 0 2px; }
   </style>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Olympiad Portal" />
+  <link rel="apple-touch-icon" id="pwaAppleTouchIcon" href="" />
+  <link rel="manifest" id="pwaManifestLink" href="" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -57,6 +64,9 @@
           <select id="headerQuickStudentSwitch" onchange="impersonateStudentFromHeader(this.value)" class="hidden bg-slate-900 text-white text-xs border border-slate-600 rounded px-2 py-0.5 ml-2"></select>
           <button onclick="logoutSession()" class="ml-2 px-2.5 py-1 bg-slate-700 hover:bg-red-600 text-white text-xs font-bold rounded transition">Logout 🚪</button>
         </div>
+        <button id="installAppHeaderBtn" onclick="triggerInstallApp()" class="hidden px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition items-center gap-1.5 shadow">
+          📲 Install App in Phone
+        </button>
         <button id="headerPortalSwitchBtn" onclick="showAuthLanding()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition">
           Portal Login
         </button>
@@ -70,6 +80,18 @@
     <!-- SCREEN 1: AUTHENTICATION LANDING -->
     <div id="authLandingScreen" class="screen active">
       <div class="max-w-4xl mx-auto mt-6">
+        <div id="installAppLandingBanner" class="mb-6 bg-slate-900 text-white rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border border-slate-800 shadow">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-xl">📲</div>
+            <div>
+              <div class="text-sm font-extrabold">Install App in Phone</div>
+              <div id="installAppSubtitle" class="text-xs text-slate-300">Add this portal to your home screen for quick full-screen access and reminders.</div>
+            </div>
+          </div>
+          <button type="button" id="installAppBannerBtn" onclick="triggerInstallApp()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition shrink-0">
+            📲 Install App in Phone
+          </button>
+        </div>
         <div class="text-center mb-8">
           <h1 class="text-3xl font-black text-slate-900 tracking-tight">Assessment & Learning Portal</h1>
           <p class="text-sm text-slate-500 mt-1">Sign in as a Student to attempt categorized exams & manage deadlines, or as Admin to manage tests & question banks.</p>
@@ -85,7 +107,7 @@
             <form onsubmit="handleStudentLogin(event)" class="space-y-4">
               <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Student Full Name</label>
-                <input type="text" id="loginStudentName" required placeholder="e.g., Alex Johnson" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                <input type="text" id="loginStudentName" required placeholder="e.g., Ayandip Mahato" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Date of Birth</label>
@@ -2882,7 +2904,189 @@
       await renderElementToPDF(html, `${(student?.name || "Student").replace(/\s+/g, "_")}_Report.pdf`);
     }
 
-    window.onload = function() { initPortal(); };
+    // PWA / INSTALL APP IN PHONE SUPPORT
+    let deferredInstallPrompt = null;
+
+    function generateAppIconDataUrl(size) {
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.roundRect(0, 0, size, size, Math.round(size * 0.2));
+      ctx.fill();
+
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.roundRect(Math.round(size * 0.14), Math.round(size * 0.14), Math.round(size * 0.72), Math.round(size * 0.72), Math.round(size * 0.14));
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `900 ${Math.round(size * 0.44)}px Inter, Arial, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Σ", size / 2, size / 2 + Math.round(size * 0.02));
+      return canvas.toDataURL("image/png");
+    }
+
+    function setupPwaManifestAndServiceWorker() {
+      try {
+        const icon192 = generateAppIconDataUrl(192);
+        const icon512 = generateAppIconDataUrl(512);
+        const appleIcon = document.getElementById("pwaAppleTouchIcon");
+        if (appleIcon) appleIcon.href = icon192;
+
+        const manifestObj = {
+          name: "Educational Test & Assessment Portal",
+          short_name: "Olympiad Portal",
+          description: "National & International Olympiad & Academic Assessment Portal",
+          start_url: "./",
+          scope: "./",
+          display: "standalone",
+          background_color: "#f8fafc",
+          theme_color: "#0f172a",
+          icons: [
+            { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
+            { src: icon512, sizes: "512x512", type: "image/png", purpose: "any" }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById("pwaManifestLink");
+        if (manifestLink) manifestLink.href = manifestUrl;
+
+        if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+          const swCode = `
+            const CACHE_NAME = "olympiad-portal-v1";
+            self.addEventListener("install", (event) => {
+              self.skipWaiting();
+            });
+            self.addEventListener("activate", (event) => {
+              event.waitUntil(self.clients.claim());
+            });
+            self.addEventListener("fetch", (event) => {
+              if (event.request.method !== "GET") return;
+              event.respondWith(
+                fetch(event.request).catch(() => caches.match(event.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (e) {
+        console.log("PWA init note:", e);
+      }
+      refreshInstallButtonVisibility();
+    }
+
+    function isStandaloneApp() {
+      return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    }
+
+    function isIosDevice() {
+      return /iphone|ipad|ipod/i.test(navigator.userAgent || "");
+    }
+
+    function refreshInstallButtonVisibility() {
+      const headerBtn = document.getElementById("installAppHeaderBtn");
+      const banner = document.getElementById("installAppLandingBanner");
+      const subtitle = document.getElementById("installAppSubtitle");
+      if (isStandaloneApp()) {
+        if (headerBtn) headerBtn.classList.add("hidden");
+        if (banner) banner.classList.add("hidden");
+        return;
+      }
+      if (headerBtn) {
+        headerBtn.classList.remove("hidden");
+        headerBtn.classList.add("inline-flex");
+      }
+      if (banner) {
+        banner.classList.remove("hidden");
+      }
+      if (subtitle) {
+        subtitle.innerText = deferredInstallPrompt
+          ? "Tap Install App in Phone to add this portal directly to your home screen."
+          : (isIosDevice()
+            ? "On iPhone/iPad Safari, tap Share and choose 'Add to Home Screen'."
+            : "Add this portal to your phone home screen for quick full-screen access.");
+      }
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      refreshInstallButtonVisibility();
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      refreshInstallButtonVisibility();
+      alert("App installed on your phone!");
+    });
+
+    async function triggerInstallApp() {
+      if (isStandaloneApp()) {
+        return alert("This app is already running in standalone mode on your phone.");
+      }
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        refreshInstallButtonVisibility();
+        if (choice && choice.outcome === "accepted") {
+          alert("Installing app to your phone...");
+        }
+        return;
+      }
+      openInstallGuideModal();
+    }
+
+    function openInstallGuideModal() {
+      const modal = document.getElementById("installGuideModal");
+      const stepsEl = document.getElementById("installGuideSteps");
+      if (!modal || !stepsEl) return;
+
+      if (isIosDevice()) {
+        stepsEl.innerHTML = `
+          <li>Open this link in <b>Safari</b> on your iPhone or iPad.</li>
+          <li>Tap the <b>Share</b> icon (square with an up arrow) at the bottom or top bar.</li>
+          <li>Scroll down and tap <b>Add to Home Screen</b>, then tap <b>Add</b>.</li>
+        `;
+      } else {
+        stepsEl.innerHTML = `
+          <li>Open this portal in <b>Chrome</b>, <b>Edge</b>, or <b>Samsung Internet</b> on your phone.</li>
+          <li>Tap the browser menu (<b>⋮</b> three dots in the top-right corner).</li>
+          <li>Select <b>Install app</b> or <b>Add to Home screen</b> and confirm.</li>
+        `;
+      }
+      modal.classList.add("active");
+    }
+
+    function closeInstallGuideModal() {
+      const modal = document.getElementById("installGuideModal");
+      if (modal) modal.classList.remove("active");
+    }
+
+    window.onload = function() { setupPwaManifestAndServiceWorker(); initPortal(); };
   </script>
+
+  <!-- INSTALL APP INSTRUCTIONS MODAL (FOR iOS / BROWSERS WITHOUT PROMPT) -->
+  <div class="modal-overlay" id="installGuideModal">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 m-4">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-extrabold text-slate-900">📲 Install App in Phone</h3>
+        <button onclick="closeInstallGuideModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <p id="installGuideIntro" class="text-xs text-slate-600 mb-4">Follow the steps below to add this app to your phone's home screen:</p>
+      <ol id="installGuideSteps" class="list-decimal pl-5 space-y-2 text-xs text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-5"></ol>
+      <button onclick="closeInstallGuideModal()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg transition">
+        Got It
+      </button>
+    </div>
+  </div>
+
 </body>
 </html>
