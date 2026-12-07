@@ -347,8 +347,10 @@
             <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Question Type</label>
               <select id="edQType" onchange="toggleEditorOptionFields()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold">
-                <option value="MCQ">MCQ</option>
+                <option value="MCQ">Single Correct MCQ</option>
+                <option value="MULTI_MCQ">Multiple Correct MCQ</option>
                 <option value="FILL">Fill in the Blank</option>
+                <option value="MATCH_GRID">Match the Following (Grid)</option>
               </select>
             </div>
             <div>
@@ -385,10 +387,35 @@
             </div>
           </div>
 
+          <!-- Match the Following (Multiple-Choice Grid Builder) -->
+          <div id="edMatchGridBuilder" class="hidden bg-indigo-50/60 border border-indigo-200 rounded-xl p-4 mb-4 space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-indigo-900 uppercase">Match the Following — Multiple-Choice Grid Setup</div>
+                <div class="text-[11px] text-slate-600">Enter one item per line for Rows (Column I) and Columns (Column II).</div>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-indigo-900 bg-white px-3 py-1.5 rounded-lg border border-indigo-200 cursor-pointer">
+                <input type="checkbox" id="edGridUniqueCol" onchange="updateEditorLivePreview()" class="rounded text-indigo-600">
+                Limit to 1 response per column
+              </label>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Rows / Column I Items (One per line)</label>
+                <textarea id="edGridRows" rows="4" oninput="updateEditorLivePreview()" placeholder="(P) Prime even number&#10;(Q) Smallest odd prime&#10;(R) Additive identity&#10;(S) Multiplicative identity" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium bg-white"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Columns / Column II Headers (One per line)</label>
+                <textarea id="edGridCols" rows="4" oninput="updateEditorLivePreview()" placeholder="0&#10;1&#10;2&#10;3" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium bg-white"></textarea>
+              </div>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Correct Answer (e.g. A, B, C, D or exact value)</label>
-              <input type="text" id="edQAnswer" placeholder="B" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-extrabold text-green-700">
+              <label id="edQAnswerLabel" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Correct Answer (e.g. A, B, C, D or exact value)</label>
+              <input type="text" id="edQAnswer" oninput="updateEditorLivePreview()" placeholder="B" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-extrabold text-green-700">
+              <div id="edQAnswerHint" class="text-[10px] text-slate-500 mt-1">Single letter (A–D) for Single MCQ.</div>
             </div>
             <div class="lg:col-span-2">
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Inline SVG Diagram Code (Optional)</label>
@@ -626,11 +653,11 @@
         <ul id="startInstructionsList" class="list-disc pl-5 space-y-2 text-sm text-slate-700 mb-6"></ul>
 
         <div class="flex flex-wrap justify-between items-center gap-4 pt-4 border-t border-slate-200">
-          <div class="flex items-center">
-            <button onclick="initCamera('examWebcam')" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-lg">
-              📷 Test Webcam
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="initCamera('examWebcam')" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-lg shadow">
+              📷 Start Camera
             </button>
-            <span id="cameraStatus" class="ml-3 text-xs font-semibold text-slate-400">Optional Proctoring</span>
+            <span id="cameraStatus" class="text-xs font-bold text-amber-600 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">Camera Required Before Exam Starts</span>
           </div>
           <button onclick="launchExamNow()" class="px-8 py-3 bg-green-600 hover:bg-green-700 text-white font-extrabold text-sm rounded-xl shadow-md transition transform active:scale-95">
             🚀 START EXAMINATION NOW
@@ -653,6 +680,10 @@
             </div>
 
             <div class="min-h-[220px]">
+              <div class="mb-3 flex flex-wrap items-center gap-2">
+                <span id="qTypeInstructionBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200">Single Correct MCQ (Select one)</span>
+              </div>
+
               <div class="text-lg font-medium text-slate-900 leading-relaxed mb-6 math-text">
                 <span id="qNum" class="font-bold mr-2 text-slate-900">1.</span>
                 <span id="qText">Question text loading...</span>
@@ -660,10 +691,14 @@
 
               <div id="mcqOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6"></div>
 
+              <div id="multiMcqOptions" class="hidden space-y-3 mt-6"></div>
+
               <div id="fillOption" class="hidden mt-6 bg-slate-50 p-5 rounded-xl border border-slate-200">
                 <label for="fillVal" class="block font-bold text-slate-700 text-sm mb-2">Enter Your Answer:</label>
                 <input type="text" id="fillVal" placeholder="Type answer here..." oninput="recordFillAnswer()" class="w-full max-w-md bg-white border border-slate-300 rounded-lg px-4 py-3 text-base font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm">
               </div>
+
+              <div id="matchGridOption" class="hidden mt-6"></div>
             </div>
 
             <div class="border-t border-slate-200 pt-6 mt-8 flex flex-wrap justify-between items-center gap-4">
@@ -937,6 +972,7 @@
     let examTimeRemaining = 0;
     let examInterval = null;
     let cameraStream = null;
+    let cameraReady = false;
     let selectedAttemptIdx = 0;
     let selectedStudentGroup = "ALL";
     let selectedStudentSubject = "ALL";
@@ -1070,6 +1106,119 @@
       return candidate;
     }
 
+    function normalizeQuestionType(rawType) {
+      const t = String(rawType || "MCQ").trim().toUpperCase();
+      if (t === "MULTI_MCQ" || t === "MULTIPLE" || t === "MSQ" || t === "MULTI") return "MULTI_MCQ";
+      if (t === "MATCH_GRID" || t === "MATCH" || t === "GRID") return "MATCH_GRID";
+      if (t === "FILL" || t === "FIB" || t === "NUMERIC") return "FILL";
+      return "MCQ";
+    }
+
+    function getQuestionTypeDisplayLabel(type) {
+      const norm = normalizeQuestionType(type);
+      if (norm === "MULTI_MCQ") return "Multiple Correct MCQ (Select one or more)";
+      if (norm === "MATCH_GRID") return "Match the Following (Select one per row)";
+      if (norm === "FILL") return "Fill in the Blank";
+      return "Single Correct MCQ (Select one)";
+    }
+
+    function parseMatchGridConfig(optA, optB, optC) {
+      const rows = String(optA || "").split("|").map(s => s.trim()).filter(Boolean);
+      const cols = String(optB || "").split("|").map(s => s.trim()).filter(Boolean);
+      const uniquePerCol = String(optC || "").trim().toUpperCase() === "UNIQUE";
+      return { rows, cols, uniquePerCol };
+    }
+
+    function parseGridMappingString(ansStr) {
+      const map = {};
+      if (!ansStr) return map;
+      String(ansStr).split(",").forEach(pair => {
+        const m = pair.trim().match(/^R(\d+)\s*:\s*(\d+)$/i);
+        if (m) {
+          const rIdx = parseInt(m[1], 10) - 1;
+          const cIdx = parseInt(m[2], 10) - 1;
+          if (rIdx >= 0 && cIdx >= 0) map[rIdx] = cIdx;
+        }
+      });
+      return map;
+    }
+
+    function serializeGridMapping(mapObj, rowCount) {
+      const parts = [];
+      for (let r = 0; r < rowCount; r++) {
+        if (mapObj[r] !== undefined && mapObj[r] !== null && mapObj[r] !== "") {
+          parts.push(`R${r + 1}:${Number(mapObj[r]) + 1}`);
+        }
+      }
+      return parts.join(",");
+    }
+
+    function normalizeMultiMcqString(ansStr) {
+      if (!ansStr) return "";
+      return Array.from(new Set(
+        String(ansStr)
+          .toUpperCase()
+          .split(/[\s,;]+/)
+          .map(s => s.trim())
+          .filter(s => /^[A-D]$/.test(s))
+      )).sort().join(",");
+    }
+
+    function formatAnswerForDisplay(q, rawAns) {
+      if (rawAns === undefined || rawAns === null || String(rawAns).trim() === "") return "Not Marked";
+      const qType = normalizeQuestionType(q.type);
+      if (qType === "MATCH_GRID" && q.gridConfig) {
+        const map = parseGridMappingString(rawAns);
+        const { rows, cols } = q.gridConfig;
+        const entries = Object.keys(map).sort((a, b) => Number(a) - Number(b)).map(rIdx => {
+          const rLabel = rows[rIdx] ? rows[rIdx].replace(/<[^>]*>/g, "") : `Row ${Number(rIdx) + 1}`;
+          const cLabel = cols[map[rIdx]] ? cols[map[rIdx]].replace(/<[^>]*>/g, "") : `Col ${Number(map[rIdx]) + 1}`;
+          return `${rLabel} → ${cLabel}`;
+        });
+        return entries.length > 0 ? entries.join(" | ") : String(rawAns);
+      }
+      if (qType === "MULTI_MCQ") {
+        return normalizeMultiMcqString(rawAns) || String(rawAns);
+      }
+      return String(rawAns);
+    }
+
+    function isQuestionAnswered(q, rawAns) {
+      if (rawAns === undefined || rawAns === null || String(rawAns).trim() === "") return false;
+      const qType = normalizeQuestionType(q.type);
+      if (qType === "MATCH_GRID" && q.gridConfig) {
+        const map = parseGridMappingString(rawAns);
+        return Object.keys(map).length > 0;
+      }
+      return true;
+    }
+
+    function evaluateQuestionResponse(q, rawAns) {
+      if (!isQuestionAnswered(q, rawAns)) return "skipped";
+      const qType = normalizeQuestionType(q.type);
+      if (qType === "MULTI_MCQ") {
+        const userNorm = normalizeMultiMcqString(rawAns);
+        const keyNorm = normalizeMultiMcqString(q.answer);
+        return (userNorm !== "" && userNorm === keyNorm) ? "correct" : "incorrect";
+      }
+      if (qType === "MATCH_GRID") {
+        const userMap = parseGridMappingString(rawAns);
+        const keyMap = parseGridMappingString(q.answer);
+        const keyRows = Object.keys(keyMap);
+        if (keyRows.length === 0) {
+          return String(rawAns).trim().toLowerCase() === String(q.answer || "").trim().toLowerCase() ? "correct" : "incorrect";
+        }
+        if (Object.keys(userMap).length !== keyRows.length) return "incorrect";
+        return keyRows.every(r => Number(userMap[r]) === Number(keyMap[r])) ? "correct" : "incorrect";
+      }
+      if (qType === "FILL") {
+        const userVal = String(rawAns).trim().toLowerCase();
+        const accepted = String(q.answer || "").split("|").map(v => v.trim().toLowerCase()).filter(Boolean);
+        return accepted.includes(userVal) ? "correct" : "incorrect";
+      }
+      return String(rawAns).trim().toLowerCase() === String(q.answer || "").trim().toLowerCase() ? "correct" : "incorrect";
+    }
+
     async function fetchGoogleSheetsQuestions(silent = false) {
       if (!appState.googleSheetsUrl) return;
       const response = await fetch(appState.googleSheetsUrl);
@@ -1098,24 +1247,31 @@
           if (rawSvg !== "") {
             fullText += `<div class="svg-diagram-box" style="text-align:center; margin:15px 0; overflow-x:auto;">${rawSvg}</div>`;
           }
+          const qType = normalizeQuestionType(q.type);
+          const gridConfig = qType === "MATCH_GRID"
+            ? parseMatchGridConfig(q.option_a, q.option_b, q.option_c)
+            : null;
           grouped[paperId].questions.push({
             id: parseInt(q.q_id || (idx + 1)),
             section: (q.section || "General").toString().trim(),
-            type: (q.type || "MCQ").toString().trim(),
+            type: qType,
             rawText: (q.question_text || "").toString(),
             rawSvg: rawSvg,
             text: fullText,
+            gridConfig: gridConfig,
             rawOptions: [q.option_a || "", q.option_b || "", q.option_c || "", q.option_d || ""],
-            options: [q.option_a, q.option_b, q.option_c, q.option_d]
-              .map((val, oIdx) => {
-                if (val === undefined || val === null) return "";
-                const raw = val.toString().trim();
-                if (!raw) return "";
-                const label = String.fromCharCode(65 + oIdx) + ")";
-                if (/^[A-Da-d][).:]/.test(raw) || /^\([A-Da-d]\)/.test(raw)) return raw;
-                return `${label} ${raw}`;
-              })
-              .filter(Boolean),
+            options: (qType === "MCQ" || qType === "MULTI_MCQ")
+              ? [q.option_a, q.option_b, q.option_c, q.option_d]
+                  .map((val, oIdx) => {
+                    if (val === undefined || val === null) return "";
+                    const raw = val.toString().trim();
+                    if (!raw) return "";
+                    const label = String.fromCharCode(65 + oIdx) + ")";
+                    if (/^[A-Da-d][).:]/.test(raw) || /^\([A-Da-d]\)/.test(raw)) return raw;
+                    return `${label} ${raw}`;
+                  })
+                  .filter(Boolean)
+              : [],
             answer: (q.correct_ans || "").toString().trim(),
             solution: (q.explanation || q.solution_text || "No explanation provided.").toString(),
             positiveMarks: q.positive_marks !== undefined && q.positive_marks !== "" ? parseFloat(q.positive_marks) : 1,
@@ -1759,8 +1915,34 @@
     }
 
     function toggleEditorOptionFields() {
-      const type = document.getElementById("edQType").value;
-      document.getElementById("edMcqOptionsGrid").classList.toggle("hidden", type !== "MCQ");
+      const type = normalizeQuestionType(document.getElementById("edQType").value);
+      const isMcqLike = (type === "MCQ" || type === "MULTI_MCQ");
+      const isGrid = (type === "MATCH_GRID");
+      document.getElementById("edMcqOptionsGrid").classList.toggle("hidden", !isMcqLike);
+      const gridBuilder = document.getElementById("edMatchGridBuilder");
+      if (gridBuilder) gridBuilder.classList.toggle("hidden", !isGrid);
+
+      const labelEl = document.getElementById("edQAnswerLabel");
+      const hintEl = document.getElementById("edQAnswerHint");
+      const ansInput = document.getElementById("edQAnswer");
+      if (type === "MULTI_MCQ") {
+        if (labelEl) labelEl.innerText = "Correct Options (Comma-separated, e.g. A,C or A,B,D)";
+        if (hintEl) hintEl.innerText = "Enter all correct option letters separated by commas.";
+        if (ansInput && !ansInput.value) ansInput.placeholder = "A,C";
+      } else if (type === "MATCH_GRID") {
+        if (labelEl) labelEl.innerText = "Row-to-Column Key (e.g. R1:3,R2:4,R3:1,R4:2)";
+        if (hintEl) hintEl.innerText = "Use 1-based Row:Col pairs separated by commas.";
+        if (ansInput && !ansInput.value) ansInput.placeholder = "R1:3,R2:4,R3:1,R4:2";
+      } else if (type === "FILL") {
+        if (labelEl) labelEl.innerText = "Correct Answer (Use | for multiple accepted values)";
+        if (hintEl) hintEl.innerText = "Exact or pipe-separated acceptable answers (case-insensitive).";
+        if (ansInput && !ansInput.value) ansInput.placeholder = "42";
+      } else {
+        if (labelEl) labelEl.innerText = "Correct Answer (Single letter A, B, C, or D)";
+        if (hintEl) hintEl.innerText = "Single letter (A–D) for Single MCQ.";
+        if (ansInput && !ansInput.value) ansInput.placeholder = "B";
+      }
+      updateEditorLivePreview();
     }
 
     function clearQuestionEditorForm(keepQId = false) {
@@ -1771,33 +1953,55 @@
         document.getElementById("edQId").value = nextId;
       }
       document.getElementById("qEditorFormHeading").innerText = "Add / Edit Question";
+      document.getElementById("edQType").value = "MCQ";
       document.getElementById("edQText").value = "";
       document.getElementById("edOptA").value = "";
       document.getElementById("edOptB").value = "";
       document.getElementById("edOptC").value = "";
       document.getElementById("edOptD").value = "";
+      if (document.getElementById("edGridRows")) document.getElementById("edGridRows").value = "";
+      if (document.getElementById("edGridCols")) document.getElementById("edGridCols").value = "";
+      if (document.getElementById("edGridUniqueCol")) document.getElementById("edGridUniqueCol").checked = false;
       document.getElementById("edQAnswer").value = "";
       document.getElementById("edQSvg").value = "";
       document.getElementById("edQExplanation").value = "";
-      updateEditorLivePreview();
+      toggleEditorOptionFields();
     }
 
     function updateEditorLivePreview() {
       const previewEl = document.getElementById("edLivePreview");
       if (!previewEl) return;
+      const type = normalizeQuestionType(document.getElementById("edQType").value);
       const qText = document.getElementById("edQText").value.replace(/\n/g, "<br>");
       const svg = document.getElementById("edQSvg").value.trim();
-      const opts = [
-        document.getElementById("edOptA").value,
-        document.getElementById("edOptB").value,
-        document.getElementById("edOptC").value,
-        document.getElementById("edOptD").value
-      ].filter(Boolean);
+
+      let bodyHtml = "";
+      if (type === "MCQ" || type === "MULTI_MCQ") {
+        const opts = [
+          document.getElementById("edOptA").value,
+          document.getElementById("edOptB").value,
+          document.getElementById("edOptC").value,
+          document.getElementById("edOptD").value
+        ].filter(Boolean);
+        const marker = type === "MULTI_MCQ" ? "☐" : "◉";
+        if (opts.length > 0) {
+          bodyHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs mt-2">${opts.map((o, i) => `<div class="p-2 bg-white border rounded">${marker} ${String.fromCharCode(65 + i)}) ${o}</div>`).join("")}</div>`;
+        }
+      } else if (type === "MATCH_GRID") {
+        const rows = (document.getElementById("edGridRows")?.value || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const cols = (document.getElementById("edGridCols")?.value || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (rows.length > 0 && cols.length > 0) {
+          bodyHtml = `<div class="overflow-x-auto mt-2"><table class="w-full text-xs border-collapse bg-white border"><thead><tr class="bg-slate-100"><th class="border p-2 text-left">Column I / Row</th>${cols.map(c => `<th class="border p-2 text-center">${escapeHtmlText(c)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr><td class="border p-2 font-semibold">${escapeHtmlText(r)}</td>${cols.map(() => `<td class="border p-2 text-center text-slate-400">○</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+        }
+      } else if (type === "FILL") {
+        bodyHtml = `<div class="mt-2 px-3 py-2 bg-white border border-dashed border-slate-300 rounded text-xs text-slate-500">Fill-in-the-blank answer box</div>`;
+      }
 
       previewEl.innerHTML = `
+        <div class="text-[10px] font-extrabold uppercase text-blue-600 mb-1">${escapeHtmlText(getQuestionTypeDisplayLabel(type))}</div>
         <div class="font-semibold mb-2">${qText || "<span class='text-slate-400'>Question preview...</span>"}</div>
         ${svg ? `<div class="my-2 flex justify-center">${svg}</div>` : ""}
-        ${opts.length > 0 ? `<div class="grid grid-cols-2 gap-2 text-xs mt-2">${opts.map((o, i) => `<div class="p-2 bg-white border rounded">${String.fromCharCode(65 + i)}) ${o}</div>`).join("")}</div>` : ""}
+        ${bodyHtml}
       `;
       if (window.MathJax && window.MathJax.typesetPromise) {
         MathJax.typesetPromise([previewEl]);
@@ -1811,11 +2015,11 @@
       const q = paper.questions.find(item => Number(item.id) === Number(qId));
       if (!q) return;
 
+      const normType = normalizeQuestionType(q.type);
       document.getElementById("qEditorFormHeading").innerText = `Editing Question #${q.id}`;
       document.getElementById("edQId").value = q.id;
       document.getElementById("edQSection").value = q.section || "General";
-      document.getElementById("edQType").value = q.type || "MCQ";
-      toggleEditorOptionFields();
+      document.getElementById("edQType").value = normType;
       document.getElementById("edQPosMarks").value = q.positiveMarks ?? 1;
       document.getElementById("edQNegMarks").value = q.negativeMarks ?? 0;
 
@@ -1824,17 +2028,30 @@
         : (q.text || "").replace(/<div[^>]*class=["'][^"']*svg-diagram-box[^"']*["'][^>]*>[\s\S]*?<\/div>/gi, "").replace(/<br\s*\/?>/gi, "\n").trim();
       document.getElementById("edQText").value = cleanRawText;
 
-      const rawOpts = Array.isArray(q.rawOptions) && q.rawOptions.some(Boolean)
-        ? q.rawOptions
-        : (q.options || []).map(o => o.replace(/^[A-Da-d][).:]\s*/, ""));
-      document.getElementById("edOptA").value = rawOpts[0] || "";
-      document.getElementById("edOptB").value = rawOpts[1] || "";
-      document.getElementById("edOptC").value = rawOpts[2] || "";
-      document.getElementById("edOptD").value = rawOpts[3] || "";
+      const rawOpts = Array.isArray(q.rawOptions) ? q.rawOptions : [];
+      if (normType === "MATCH_GRID") {
+        const cfg = q.gridConfig || parseMatchGridConfig(rawOpts[0], rawOpts[1], rawOpts[2]);
+        if (document.getElementById("edGridRows")) document.getElementById("edGridRows").value = cfg.rows.join("\n");
+        if (document.getElementById("edGridCols")) document.getElementById("edGridCols").value = cfg.cols.join("\n");
+        if (document.getElementById("edGridUniqueCol")) document.getElementById("edGridUniqueCol").checked = !!cfg.uniquePerCol;
+        document.getElementById("edOptA").value = "";
+        document.getElementById("edOptB").value = "";
+        document.getElementById("edOptC").value = "";
+        document.getElementById("edOptD").value = "";
+      } else {
+        const fallbackOpts = rawOpts.some(Boolean)
+          ? rawOpts
+          : (q.options || []).map(o => o.replace(/^[A-Da-d][).:]\s*/, ""));
+        document.getElementById("edOptA").value = fallbackOpts[0] || "";
+        document.getElementById("edOptB").value = fallbackOpts[1] || "";
+        document.getElementById("edOptC").value = fallbackOpts[2] || "";
+        document.getElementById("edOptD").value = fallbackOpts[3] || "";
+      }
+
       document.getElementById("edQAnswer").value = q.answer || "";
       document.getElementById("edQSvg").value = q.rawSvg || "";
       document.getElementById("edQExplanation").value = (q.solution || "").replace(/<br\s*\/?>/gi, "\n");
-      updateEditorLivePreview();
+      toggleEditorOptionFields();
       document.getElementById("qEditorFormHeading").scrollIntoView({ behavior: "smooth" });
     }
 
@@ -1885,20 +2102,37 @@
       const duration = parseInt(document.getElementById("editorTestDuration").value, 10) || 40;
       const qId = parseInt(document.getElementById("edQId").value, 10);
       const section = document.getElementById("edQSection").value.trim() || "General";
-      const type = document.getElementById("edQType").value;
+      const type = normalizeQuestionType(document.getElementById("edQType").value);
       const posMarks = parseFloat(document.getElementById("edQPosMarks").value) || 1;
       const negMarks = parseFloat(document.getElementById("edQNegMarks").value) || 0;
       const rawText = document.getElementById("edQText").value.trim();
-      const optA = document.getElementById("edOptA").value.trim();
-      const optB = document.getElementById("edOptB").value.trim();
-      const optC = document.getElementById("edOptC").value.trim();
-      const optD = document.getElementById("edOptD").value.trim();
-      const answer = document.getElementById("edQAnswer").value.trim();
+      let optA = document.getElementById("edOptA").value.trim();
+      let optB = document.getElementById("edOptB").value.trim();
+      let optC = document.getElementById("edOptC").value.trim();
+      let optD = document.getElementById("edOptD").value.trim();
+      let answer = document.getElementById("edQAnswer").value.trim();
       const svgCode = document.getElementById("edQSvg").value.trim();
       const explanation = document.getElementById("edQExplanation").value.trim();
 
       if (!testName || !rawText || !answer) {
         return alert("Please enter Test Name, Question Text, and Correct Answer.");
+      }
+
+      let gridConfig = null;
+      if (type === "MATCH_GRID") {
+        const rows = (document.getElementById("edGridRows")?.value || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const cols = (document.getElementById("edGridCols")?.value || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const uniquePerCol = !!document.getElementById("edGridUniqueCol")?.checked;
+        if (rows.length === 0 || cols.length === 0) {
+          return alert("For Match the Following (Grid), enter at least one Row and one Column.");
+        }
+        optA = rows.join("|");
+        optB = cols.join("|");
+        optC = uniquePerCol ? "UNIQUE" : "";
+        optD = "";
+        gridConfig = { rows, cols, uniquePerCol };
+      } else if (type === "MULTI_MCQ") {
+        answer = normalizeMultiMcqString(answer) || answer;
       }
 
       const paperId = "GS_" + testName.replace(/[^a-zA-Z0-9]+/g, "_").toUpperCase();
@@ -1934,8 +2168,11 @@
         rawText,
         rawSvg: svgCode,
         text: fullText,
+        gridConfig,
         rawOptions: [optA, optB, optC, optD],
-        options: [optA, optB, optC, optD].map((val, idx) => val ? `${String.fromCharCode(65 + idx)}) ${val}` : "").filter(Boolean),
+        options: (type === "MCQ" || type === "MULTI_MCQ")
+          ? [optA, optB, optC, optD].map((val, idx) => val ? `${String.fromCharCode(65 + idx)}) ${val}` : "").filter(Boolean)
+          : [],
         answer,
         solution: explanation || "No explanation provided.",
         positiveMarks: posMarks,
@@ -2032,8 +2269,9 @@
       container.innerHTML = paper.questions.map(q => `
         <div class="p-4 hover:bg-slate-50 flex flex-col sm:flex-row justify-between items-start gap-4">
           <div class="flex-1">
-            <div class="flex items-center gap-2 mb-1">
+            <div class="flex flex-wrap items-center gap-2 mb-1">
               <span class="text-xs font-extrabold px-2 py-0.5 bg-slate-900 text-white rounded">Q${q.id}</span>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded">${escapeHtmlText(normalizeQuestionType(q.type))}</span>
               <span class="text-[11px] font-bold text-blue-600">${escapeHtmlText(q.section)}</span>
               <span class="text-[11px] font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded">Ans: ${escapeHtmlText(q.answer)}</span>
               <span class="text-[11px] text-slate-400">(+${q.positiveMarks} / -${q.negativeMarks})</span>
@@ -2345,6 +2583,18 @@
     }
 
     // EXAM EXECUTION
+    function setCameraStatusUI(active) {
+      const statusEl = document.getElementById("cameraStatus");
+      if (!statusEl) return;
+      if (active) {
+        statusEl.innerText = "Camera Active & Ready";
+        statusEl.className = "text-xs font-bold text-green-700 bg-green-50 border border-green-200 px-2.5 py-1 rounded-lg";
+      } else {
+        statusEl.innerText = "Camera Required Before Exam Starts";
+        statusEl.className = "text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg";
+      }
+    }
+
     function prepareExamStart(paperId) {
       activePaper = TEST_PAPERS[paperId];
       const student = appState.students.find(s => s.id === appState.currentSession.studentId);
@@ -2352,22 +2602,49 @@
       document.getElementById("startPaperSubtitle").innerText = `${activePaper.group || "Miscellaneous"} • ${activePaper.subject || "General"}`;
       document.getElementById("startCandidateDisplay").innerText = student ? student.name : "Student";
       document.getElementById("startInstructionsList").innerHTML = (activePaper.instructions || []).map(i => `<li>${i}</li>`).join("");
+
+      const hasLiveTrack = !!(cameraStream && cameraStream.active && cameraStream.getVideoTracks().some(t => t.readyState === "live"));
+      cameraReady = hasLiveTrack;
+      setCameraStatusUI(cameraReady);
       showScreen("startScreen");
     }
 
     async function initCamera(videoElemId) {
       try {
-        cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          cameraReady = false;
+          setCameraStatusUI(false);
+          return alert("Camera API is not supported in this browser.");
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        cameraStream = stream;
+        const hasLiveTrack = stream.getVideoTracks().some(t => t.readyState === "live");
+        cameraReady = hasLiveTrack;
         const videoElem = document.getElementById(videoElemId);
-        if (videoElem) videoElem.srcObject = cameraStream;
-        document.getElementById("cameraStatus").innerText = "Camera Active";
-        document.getElementById("cameraStatus").className = "ml-3 text-xs font-bold text-green-600";
+        if (videoElem) {
+          videoElem.srcObject = stream;
+          videoElem.play().catch(() => {});
+        }
+        setCameraStatusUI(cameraReady);
+        if (!cameraReady) {
+          alert("Camera could not be started. Please allow camera access before starting the examination.");
+        }
       } catch (err) {
-        alert("Webcam unavailable or permission denied.");
+        cameraReady = false;
+        setCameraStatusUI(false);
+        alert("Camera is required to start the examination. Please allow camera permission and click Start Camera.");
       }
     }
 
     function launchExamNow() {
+      const hasLiveTrack = !!(cameraStream && cameraStream.active && cameraStream.getVideoTracks().some(t => t.readyState === "live"));
+      if (!cameraReady || !hasLiveTrack) {
+        cameraReady = false;
+        setCameraStatusUI(false);
+        alert("Please start your camera first before starting the examination.");
+        return;
+      }
+
       const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
       if (!ass.userAnswers) ass.userAnswers = {};
       if (!ass.userStatus || ass.userStatus.length === 0) {
@@ -2379,6 +2656,13 @@
       examTimeRemaining = (activePaper.durationMinutes || 40) * 60;
       currentIdx = 0;
       showScreen("examScreen");
+
+      const examVid = document.getElementById("examWebcam");
+      if (examVid && cameraStream) {
+        examVid.srcObject = cameraStream;
+        examVid.play().catch(() => {});
+      }
+
       startExamTimer();
       loadQuestion(0);
     }
@@ -2389,36 +2673,99 @@
       if (ass.userStatus[idx] === "unvisited") ass.userStatus[idx] = "unanswered";
 
       const q = activePaper.questions[idx];
+      const qType = normalizeQuestionType(q.type);
       document.getElementById("qNum").innerText = q.id + ".";
       document.getElementById("qText").innerHTML = q.text || "";
       document.getElementById("sectionHeading").innerText = q.section;
       document.getElementById("qProgressBadge").innerText = `Question ${idx + 1} of ${activePaper.questions.length}`;
 
-      const mcqBox = document.getElementById("mcqOptions");
-      const fillBox = document.getElementById("fillOption");
+      const typeBadge = document.getElementById("qTypeInstructionBadge");
+      if (typeBadge) typeBadge.innerText = getQuestionTypeDisplayLabel(qType);
 
-      if (q.type === "MCQ") {
+      const mcqBox = document.getElementById("mcqOptions");
+      const multiBox = document.getElementById("multiMcqOptions");
+      const fillBox = document.getElementById("fillOption");
+      const gridBox = document.getElementById("matchGridOption");
+
+      mcqBox.classList.add("hidden");
+      if (multiBox) multiBox.classList.add("hidden");
+      fillBox.classList.add("hidden");
+      if (gridBox) gridBox.classList.add("hidden");
+
+      const savedAns = ass.userAnswers[q.id];
+
+      if (qType === "MCQ") {
         mcqBox.classList.remove("hidden");
-        fillBox.classList.add("hidden");
         mcqBox.innerHTML = q.options.map((opt, oIdx) => {
           const val = String.fromCharCode(65 + oIdx);
-          const checked = ass.userAnswers[q.id] === val ? "checked" : "";
+          const checked = savedAns === val ? "checked" : "";
           return `
-            <label class="flex items-center p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50/50 cursor-pointer transition">
+            <label class="flex items-center p-4 rounded-xl border ${checked ? "border-blue-500 bg-blue-50/70" : "border-slate-200 bg-slate-50"} hover:bg-blue-50/50 cursor-pointer transition">
               <input type="radio" name="optRadio" value="${val}" ${checked} onchange="recordMcqAnswer('${val}')" class="w-4 h-4 text-blue-600 mr-3">
               <span class="text-sm font-semibold text-slate-800 math-text">${opt}</span>
             </label>`;
         }).join("");
+      } else if (qType === "MULTI_MCQ" && multiBox) {
+        multiBox.classList.remove("hidden");
+        const selectedSet = new Set(normalizeMultiMcqString(savedAns).split(",").filter(Boolean));
+        multiBox.innerHTML = q.options.map((opt, oIdx) => {
+          const val = String.fromCharCode(65 + oIdx);
+          const checked = selectedSet.has(val) ? "checked" : "";
+          return `
+            <label class="flex items-center p-4 rounded-xl border ${checked ? "border-blue-500 bg-blue-50/70" : "border-slate-200 bg-slate-50"} hover:bg-blue-50/50 cursor-pointer transition">
+              <input type="checkbox" name="multiOptChk" value="${val}" ${checked} onchange="recordMultiMcqAnswer()" class="w-4 h-4 text-blue-600 rounded mr-3">
+              <span class="text-sm font-semibold text-slate-800 math-text">${opt}</span>
+            </label>`;
+        }).join("");
+      } else if (qType === "MATCH_GRID" && gridBox) {
+        gridBox.classList.remove("hidden");
+        const cfg = q.gridConfig || parseMatchGridConfig(q.rawOptions?.[0], q.rawOptions?.[1], q.rawOptions?.[2]);
+        const currentMap = parseGridMappingString(savedAns);
+        const rows = cfg.rows.length > 0 ? cfg.rows : ["Row 1", "Row 2"];
+        const cols = cfg.cols.length > 0 ? cfg.cols : ["Option 1", "Option 2"];
+
+        gridBox.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
+              <span class="text-xs font-bold text-slate-700">${cfg.uniquePerCol ? "Select one cell per row (at most one selection per column)" : "Select one matching option for each row"}</span>
+              <button type="button" onclick="clearMatchGridAnswer()" class="text-xs font-bold text-red-600 hover:underline">Clear Grid</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-slate-100/80 text-xs font-extrabold text-slate-700 border-b border-slate-200">
+                    <th class="p-3.5 border-r border-slate-200">Column I / Item</th>
+                    ${cols.map((col, cIdx) => `<th class="p-3.5 text-center border-r last:border-r-0 border-slate-200 math-text">${col} <span class="block text-[10px] font-semibold text-slate-400">(${cIdx + 1})</span></th>`).join("")}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${rows.map((rowLabel, rIdx) => {
+                    const selectedCol = currentMap[rIdx];
+                    return `
+                      <tr class="hover:bg-blue-50/30">
+                        <td class="p-3.5 font-semibold text-slate-800 border-r border-slate-200 math-text">${rowLabel}</td>
+                        ${cols.map((_, cIdx) => {
+                          const isChecked = Number(selectedCol) === cIdx;
+                          return `
+                            <td class="p-3.5 text-center border-r last:border-r-0 border-slate-200">
+                              <input type="radio" name="gridRow_${q.id}_${rIdx}" ${isChecked ? "checked" : ""} onchange="recordMatchGridAnswer(${rIdx}, ${cIdx})" class="w-4 h-4 text-blue-600 cursor-pointer">
+                            </td>`;
+                        }).join("")}
+                      </tr>`;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
       } else {
-        mcqBox.classList.add("hidden");
         fillBox.classList.remove("hidden");
-        document.getElementById("fillVal").value = ass.userAnswers[q.id] || "";
+        document.getElementById("fillVal").value = savedAns || "";
       }
 
       renderPalette();
       saveAppState();
       if (window.MathJax && window.MathJax.typesetPromise) {
-        MathJax.typesetPromise([document.getElementById("qText"), document.getElementById("mcqOptions")]);
+        MathJax.typesetPromise([document.getElementById("qText"), mcqBox, multiBox, gridBox].filter(Boolean));
       }
     }
 
@@ -2428,6 +2775,60 @@
       if (ass.userStatus[currentIdx] !== "review") ass.userStatus[currentIdx] = "answered";
       renderPalette();
       saveAppState();
+    }
+
+    function recordMultiMcqAnswer() {
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      const qId = activePaper.questions[currentIdx].id;
+      const checkedVals = Array.from(document.querySelectorAll('#multiMcqOptions input[name="multiOptChk"]:checked')).map(el => el.value);
+      const normalized = normalizeMultiMcqString(checkedVals.join(","));
+      if (normalized) {
+        ass.userAnswers[qId] = normalized;
+        if (ass.userStatus[currentIdx] !== "review") ass.userStatus[currentIdx] = "answered";
+      } else {
+        delete ass.userAnswers[qId];
+        if (ass.userStatus[currentIdx] !== "review") ass.userStatus[currentIdx] = "unanswered";
+      }
+      renderPalette();
+      saveAppState();
+    }
+
+    function recordMatchGridAnswer(rowIdx, colIdx) {
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      const q = activePaper.questions[currentIdx];
+      const cfg = q.gridConfig || parseMatchGridConfig(q.rawOptions?.[0], q.rawOptions?.[1], q.rawOptions?.[2]);
+      const map = parseGridMappingString(ass.userAnswers[q.id]);
+
+      if (cfg.uniquePerCol) {
+        Object.keys(map).forEach(existingRow => {
+          if (Number(existingRow) !== Number(rowIdx) && Number(map[existingRow]) === Number(colIdx)) {
+            delete map[existingRow];
+          }
+        });
+      }
+      map[rowIdx] = colIdx;
+
+      const serialized = serializeGridMapping(map, cfg.rows.length || Math.max(rowIdx + 1, ...Object.keys(map).map(Number)));
+      if (serialized) {
+        ass.userAnswers[q.id] = serialized;
+        if (ass.userStatus[currentIdx] !== "review") ass.userStatus[currentIdx] = "answered";
+      } else {
+        delete ass.userAnswers[q.id];
+        if (ass.userStatus[currentIdx] !== "review") ass.userStatus[currentIdx] = "unanswered";
+      }
+      if (cfg.uniquePerCol) loadQuestion(currentIdx);
+      else {
+        renderPalette();
+        saveAppState();
+      }
+    }
+
+    function clearMatchGridAnswer() {
+      const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
+      const q = activePaper.questions[currentIdx];
+      delete ass.userAnswers[q.id];
+      if (ass.userStatus[currentIdx] !== "review") ass.userStatus[currentIdx] = "unanswered";
+      loadQuestion(currentIdx);
     }
 
     function recordFillAnswer() {
@@ -2548,10 +2949,11 @@
       paper.questions.forEach(q => {
         if (!sections[q.section]) sections[q.section] = { score: 0, correct: 0, incorrect: 0, skipped: 0 };
         const ans = userAns[q.id] !== undefined ? userAns[q.id] : userAns[String(q.id)];
-        if (!ans || String(ans).trim() === "") {
+        const verdict = evaluateQuestionResponse(q, ans);
+        if (verdict === "skipped") {
           totalSkipped++;
           sections[q.section].skipped++;
-        } else if (ans.toString().trim().toLowerCase() === q.answer.toString().trim().toLowerCase()) {
+        } else if (verdict === "correct") {
           totalCorrect++;
           const pts = q.positiveMarks !== undefined ? q.positiveMarks : 1;
           totalScore += pts;
@@ -2728,15 +3130,15 @@
       let markedCount = 0;
       respBody.innerHTML = activePaper.questions.map((q, idx) => {
         const rawAns = userAnswers[q.id] !== undefined ? userAnswers[q.id] : userAnswers[String(q.id)];
-        const hasAns = rawAns !== undefined && rawAns !== null && String(rawAns).trim() !== "";
+        const hasAns = isQuestionAnswered(q, rawAns);
         if (hasAns) markedCount++;
-        const isCorrect = hasAns && String(rawAns).trim().toLowerCase() === String(q.answer || "").trim().toLowerCase();
-        const badge = !hasAns
+        const verdict = evaluateQuestionResponse(q, rawAns);
+        const badge = verdict === "skipped"
           ? `<span class="px-2 py-0.5 bg-slate-100 text-slate-500 font-bold text-xs rounded-full">Skipped</span>`
-          : isCorrect
+          : verdict === "correct"
             ? `<span class="px-2 py-0.5 bg-green-100 text-green-700 font-bold text-xs rounded-full">✔ Correct</span>`
             : `<span class="px-2 py-0.5 bg-red-100 text-red-600 font-bold text-xs rounded-full">✘ Incorrect</span>`;
-        return `<tr><td class="p-3.5 font-bold">Q${q.id || idx + 1}</td><td class="p-3.5 text-xs text-slate-600">${escapeHtmlText(q.section)}</td><td class="p-3.5 font-bold ${hasAns ? "text-blue-700" : "text-slate-400"}">${escapeHtmlText(hasAns ? rawAns : "Not Marked")}</td><td class="p-3.5 font-bold text-green-700">${escapeHtmlText(q.answer)}</td><td class="p-3.5">${badge}</td></tr>`;
+        return `<tr><td class="p-3.5 font-bold">Q${q.id || idx + 1}</td><td class="p-3.5 text-xs text-slate-600">${escapeHtmlText(q.section)}</td><td class="p-3.5 font-bold ${hasAns ? "text-blue-700" : "text-slate-400"}">${escapeHtmlText(formatAnswerForDisplay(q, rawAns))}</td><td class="p-3.5 font-bold text-green-700">${escapeHtmlText(formatAnswerForDisplay(q, q.answer))}</td><td class="p-3.5">${badge}</td></tr>`;
       }).join("");
       document.getElementById("dashMarkedCountBadge").innerText = `${markedCount} / ${activePaper.questions.length} Marked`;
     }
@@ -2777,10 +3179,7 @@
 
       activePaper.questions.forEach((q, idx) => {
         const uAns = answersMap[q.id] !== undefined ? answersMap[q.id] : answersMap[String(q.id)];
-        let status = "skipped";
-        if (uAns && String(uAns).trim() !== "") {
-          status = (uAns.toString().trim().toLowerCase() === q.answer.toString().trim().toLowerCase()) ? "correct" : "incorrect";
-        }
+        const status = evaluateQuestionResponse(q, uAns);
         if (currentFilter === "all" || currentFilter === status) {
           const btn = document.createElement("button");
           btn.className = `palette-btn ${status === "correct" ? "answered" : status === "incorrect" ? "unanswered" : ""}`;
@@ -2799,16 +3198,17 @@
       const rec = getSelectedAttemptRecord(ass);
       const answersMap = rec?.userAnswers || {};
       const userAns = answersMap[q.id] !== undefined ? answersMap[q.id] : answersMap[String(q.id)];
+      const verdict = evaluateQuestionResponse(q, userAns);
 
       document.getElementById("solQNum").innerText = q.id + ".";
       document.getElementById("solQText").innerHTML = q.text;
-      document.getElementById("solPartTitle").innerText = `${q.section} (${rec ? rec.label : "Main-Test"})`;
+      document.getElementById("solPartTitle").innerText = `${q.section} • ${getQuestionTypeDisplayLabel(q.type)} (${rec ? rec.label : "Main-Test"})`;
 
       const badge = document.getElementById("solBadge");
-      if (!userAns || String(userAns).trim() === "") {
+      if (verdict === "skipped") {
         badge.className = "inline-block px-3 py-1 rounded-md text-xs font-bold uppercase mb-4 bg-slate-100 text-slate-600";
         badge.innerText = "SKIPPED";
-      } else if (userAns.toString().trim().toLowerCase() === q.answer.toString().trim().toLowerCase()) {
+      } else if (verdict === "correct") {
         badge.className = "inline-block px-3 py-1 rounded-md text-xs font-bold uppercase mb-4 bg-green-100 text-green-700";
         badge.innerText = "CORRECT";
       } else {
@@ -2816,8 +3216,8 @@
         badge.innerText = "INCORRECT";
       }
 
-      document.getElementById("solUserAns").innerText = (userAns && String(userAns).trim() !== "") ? userAns : "Not Attempted";
-      document.getElementById("solCorrectAns").innerText = q.answer;
+      document.getElementById("solUserAns").innerText = formatAnswerForDisplay(q, userAns);
+      document.getElementById("solCorrectAns").innerText = formatAnswerForDisplay(q, q.answer);
       document.getElementById("solExplanation").innerHTML = (q.solution || "").toString().replace(/\r?\n/g, "<br>");
 
       renderSolPalette();
@@ -2870,12 +3270,17 @@
           <h1 style="font-size:15pt;margin:0;">${escapeHtmlText(activePaper.title)}</h1>
           <p style="font-size:9pt;color:#475569;margin:4px 0 0;">${escapeHtmlText(activePaper.group || "")} • ${escapeHtmlText(activePaper.subject || "")} | Duration: ${activePaper.durationMinutes} Mins</p>
         </div>
-        ${activePaper.questions.map(q => `
-          <div class="pdf-q-item">
-            <div style="font-size:10pt;"><b>Q${q.id}.</b> ${q.text}</div>
-            ${Array.isArray(q.options) ? `<div style="padding-left:14px;font-size:9.5pt;margin-top:4px;">${q.options.map(o => `<div>${o}</div>`).join("")}</div>` : ""}
-          </div>
-        `).join("")}
+        ${activePaper.questions.map(q => {
+          const qType = normalizeQuestionType(q.type);
+          let extra = "";
+          if (qType === "MATCH_GRID" && q.gridConfig) {
+            const cfg = q.gridConfig;
+            extra = `<table style="width:100%;border-collapse:collapse;font-size:8.5pt;margin-top:6px;"><thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:4px;text-align:left;">Row</th>${cfg.cols.map(c => `<th style="border:1px solid #cbd5e1;padding:4px;text-align:center;">${escapeHtmlText(c)}</th>`).join("")}</tr></thead><tbody>${cfg.rows.map(r => `<tr><td style="border:1px solid #cbd5e1;padding:4px;">${escapeHtmlText(r)}</td>${cfg.cols.map(() => `<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">○</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+          } else if (Array.isArray(q.options) && q.options.length > 0) {
+            extra = `<div style="padding-left:14px;font-size:9.5pt;margin-top:4px;">${q.options.map(o => `<div>${o}</div>`).join("")}</div>`;
+          }
+          return `<div class="pdf-q-item"><div style="font-size:10pt;"><b>Q${q.id}.</b> ${q.text}</div>${extra}</div>`;
+        }).join("")}
       `;
       await renderElementToPDF(html, `${activePaper.id}_Paper.pdf`);
     }
@@ -2895,8 +3300,8 @@
           <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:6px;">Q.No</th><th style="border:1px solid #cbd5e1;padding:6px;">Marked</th><th style="border:1px solid #cbd5e1;padding:6px;">Key</th></tr></thead>
           <tbody>
             ${activePaper.questions.map(q => {
-              const ans = rec?.userAnswers?.[q.id] || "-";
-              return `<tr><td style="border:1px solid #cbd5e1;padding:5px;">Q${q.id}</td><td style="border:1px solid #cbd5e1;padding:5px;">${escapeHtmlText(ans)}</td><td style="border:1px solid #cbd5e1;padding:5px;">${escapeHtmlText(q.answer)}</td></tr>`;
+              const ans = rec?.userAnswers?.[q.id] ?? rec?.userAnswers?.[String(q.id)];
+              return `<tr><td style="border:1px solid #cbd5e1;padding:5px;">Q${q.id}</td><td style="border:1px solid #cbd5e1;padding:5px;">${escapeHtmlText(formatAnswerForDisplay(q, ans))}</td><td style="border:1px solid #cbd5e1;padding:5px;">${escapeHtmlText(formatAnswerForDisplay(q, q.answer))}</td></tr>`;
             }).join("")}
           </tbody>
         </table>
