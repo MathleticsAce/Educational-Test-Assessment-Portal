@@ -976,6 +976,8 @@
     let selectedAttemptIdx = 0;
     let selectedStudentGroup = "ALL";
     let selectedStudentSubject = "ALL";
+    let editingOriginalQId = null;
+    let editingOriginalTestName = null;
 
     function formatCleanDate(rawDate) {
       if (!rawDate) return "";
@@ -1904,6 +1906,8 @@
     }
 
     function startNewTestInEditor() {
+      editingOriginalQId = null;
+      editingOriginalTestName = null;
       document.getElementById("editorTestName").value = "";
       document.getElementById("editorTestGroup").value = "Olympiad";
       document.getElementById("editorTestSubject").value = "Mathematics";
@@ -1945,12 +1949,19 @@
       updateEditorLivePreview();
     }
 
+    function getNextQuestionId(paper) {
+      if (!paper || !Array.isArray(paper.questions) || paper.questions.length === 0) return 1;
+      const maxId = paper.questions.reduce((max, q) => Math.max(max, Number(q.id) || 0), 0);
+      return maxId + 1;
+    }
+
     function clearQuestionEditorForm(keepQId = false) {
+      editingOriginalQId = null;
+      editingOriginalTestName = null;
       const sel = document.getElementById("editorTestSelect");
       const paper = sel ? TEST_PAPERS[sel.value] : null;
       if (!keepQId) {
-        const nextId = paper && Array.isArray(paper.questions) ? paper.questions.length + 1 : 1;
-        document.getElementById("edQId").value = nextId;
+        document.getElementById("edQId").value = getNextQuestionId(paper);
       }
       document.getElementById("qEditorFormHeading").innerText = "Add / Edit Question";
       document.getElementById("edQType").value = "MCQ";
@@ -2015,8 +2026,11 @@
       const q = paper.questions.find(item => Number(item.id) === Number(qId));
       if (!q) return;
 
+      editingOriginalQId = Number(q.id);
+      editingOriginalTestName = String(paper.title || "").trim();
+
       const normType = normalizeQuestionType(q.type);
-      document.getElementById("qEditorFormHeading").innerText = `Editing Question #${q.id}`;
+      document.getElementById("qEditorFormHeading").innerText = `Editing Question #${q.id} (will update existing row)`;
       document.getElementById("edQId").value = q.id;
       document.getElementById("edQSection").value = q.section || "General";
       document.getElementById("edQType").value = normType;
@@ -2056,18 +2070,27 @@
     }
 
     async function saveTestMetadataToSheet() {
+      const sel = document.getElementById("editorTestSelect");
+      const existingPaper = sel && sel.value ? TEST_PAPERS[sel.value] : null;
+      const originalTestName = existingPaper ? existingPaper.title : "";
       const testName = document.getElementById("editorTestName").value.trim();
       const group = document.getElementById("editorTestGroup").value;
       const subject = document.getElementById("editorTestSubject").value;
       const duration = parseInt(document.getElementById("editorTestDuration").value, 10) || 40;
       if (!testName) return alert("Enter a test name.");
 
-      const paperId = "GS_" + testName.replace(/[^a-zA-Z0-9]+/g, "_").toUpperCase();
-      if (TEST_PAPERS[paperId]) {
-        TEST_PAPERS[paperId].group = group;
-        TEST_PAPERS[paperId].subject = subject;
-        TEST_PAPERS[paperId].durationMinutes = duration;
-        TEST_PAPERS[paperId].subtitle = `${group} • ${subject}`;
+      const newPaperId = "GS_" + testName.replace(/[^a-zA-Z0-9]+/g, "_").toUpperCase();
+      if (existingPaper && existingPaper.id !== newPaperId) {
+        delete TEST_PAPERS[existingPaper.id];
+        existingPaper.id = newPaperId;
+        existingPaper.title = testName;
+        TEST_PAPERS[newPaperId] = existingPaper;
+      }
+      if (TEST_PAPERS[newPaperId]) {
+        TEST_PAPERS[newPaperId].group = group;
+        TEST_PAPERS[newPaperId].subject = subject;
+        TEST_PAPERS[newPaperId].durationMinutes = duration;
+        TEST_PAPERS[newPaperId].subtitle = `${group} • ${subject}`;
       }
 
       if (appState.googleSheetsUrl) {
@@ -2080,6 +2103,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               action: "updateTestMeta",
+              original_test_name: originalTestName || testName,
               test_name: testName,
               group,
               subject,
@@ -2091,8 +2115,9 @@
         }
       }
       populateEditorTestDropdown();
+      if (TEST_PAPERS[newPaperId]) document.getElementById("editorTestSelect").value = newPaperId;
       populateAdminAssignPapers();
-      alert(`Updated metadata: ${group} → ${subject} (${duration} mins).`);
+      alert(`Updated metadata: ${testName} (${group} → ${subject}, ${duration} mins).`);
     }
 
     async function saveQuestionFromEditor() {
@@ -2179,6 +2204,9 @@
         negativeMarks: negMarks
       };
 
+      if (editingOriginalQId !== null && Number(editingOriginalQId) !== qId) {
+        paper.questions = paper.questions.filter(item => Number(item.id) !== Number(editingOriginalQId));
+      }
       const existingIdx = paper.questions.findIndex(item => Number(item.id) === qId);
       if (existingIdx >= 0) paper.questions[existingIdx] = qObj;
       else paper.questions.push(qObj);
@@ -2186,6 +2214,12 @@
       paper.questions.sort((a, b) => a.id - b.id);
       paper.totalQuestions = paper.questions.length;
       paper.totalMarks = Math.round(paper.questions.reduce((acc, item) => acc + (item.positiveMarks || 1), 0) * 100) / 100;
+
+      const origTestForPost = editingOriginalTestName || testName;
+      const origQIdForPost = editingOriginalQId !== null ? editingOriginalQId : qId;
+      const instructionsStr = Array.isArray(paper.instructions) && paper.instructions.length > 0
+        ? paper.instructions.join(" | ")
+        : "Read each question carefully before answering.";
 
       if (appState.googleSheetsUrl) {
         const btn = document.getElementById("saveQuestionEditorBtn");
@@ -2197,7 +2231,10 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               action: "saveQuestion",
+              original_test_name: origTestForPost,
+              original_q_id: origQIdForPost,
               test_name: testName,
+              instructions: instructionsStr,
               q_id: qId,
               section,
               type,
