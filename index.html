@@ -2981,7 +2981,7 @@
     }
 
     function calculateScoresForPaper(paper, userAns) {
-      let totalCorrect = 0, totalIncorrect = 0, totalSkipped = 0, totalScore = 0;
+      let totalCorrect = 0, totalIncorrect = 0, totalSkipped = 0, totalScore = 0, marksObtained = 0, marksLost = 0;
       const sections = {};
       paper.questions.forEach(q => {
         if (!sections[q.section]) sections[q.section] = { score: 0, correct: 0, incorrect: 0, skipped: 0 };
@@ -2992,21 +2992,32 @@
           sections[q.section].skipped++;
         } else if (verdict === "correct") {
           totalCorrect++;
-          const pts = q.positiveMarks !== undefined ? q.positiveMarks : 1;
+          const pts = q.positiveMarks !== undefined && !isNaN(parseFloat(q.positiveMarks)) ? parseFloat(q.positiveMarks) : 1;
           totalScore += pts;
+          marksObtained += pts;
           sections[q.section].correct++;
           sections[q.section].score += pts;
         } else {
           totalIncorrect++;
-          const pen = q.negativeMarks !== undefined ? q.negativeMarks : 0;
+          const pen = q.negativeMarks !== undefined && !isNaN(parseFloat(q.negativeMarks)) ? Math.abs(parseFloat(q.negativeMarks)) : 0;
           totalScore -= pen;
+          marksLost += pen;
           sections[q.section].incorrect++;
           sections[q.section].score -= pen;
         }
       });
       const attempted = totalCorrect + totalIncorrect;
       const overallAccuracy = attempted > 0 ? ((totalCorrect / attempted) * 100).toFixed(1) : "0.0";
-      return { totalScore: totalScore.toFixed(2), totalCorrect, totalIncorrect, totalSkipped, overallAccuracy, sections };
+      return {
+        totalScore: totalScore.toFixed(2),
+        totalCorrect,
+        totalIncorrect,
+        totalSkipped,
+        marksObtained: Number(marksObtained.toFixed(2)),
+        marksLost: Number(marksLost.toFixed(2)),
+        overallAccuracy,
+        sections
+      };
     }
 
     function getEffectiveAttemptStats(paper, record) {
@@ -3024,6 +3035,8 @@
         totalCorrect: record?.totalCorrect ?? "-",
         totalIncorrect: record?.totalIncorrect ?? 0,
         totalSkipped: record?.totalSkipped ?? 0,
+        marksObtained: record?.marksObtained ?? 0,
+        marksLost: record?.marksLost ?? 0,
         sections: record?.sections || {}
       };
     }
@@ -3147,10 +3160,14 @@
       document.getElementById("dashPaperTitle").innerText = activePaper.title;
       document.getElementById("dashCandidateName").innerText = student ? student.name : "Candidate";
       document.getElementById("dashDate").innerText = currentRecord.attemptDate || "Today";
+      const obtainedVal = Number(stats.marksObtained || 0);
+      const lostVal = Number(stats.marksLost || 0);
       document.getElementById("dashScore").innerText = `${stats.totalScore} / ${activePaper.totalMarks}`;
       document.getElementById("dashAccuracy").innerText = `${stats.overallAccuracy}%`;
       document.getElementById("dashCorrectCount").innerText = `${stats.totalCorrect} / ${activePaper.questions.length}`;
+      document.getElementById("dashMarksObtained").innerText = `+${obtainedVal % 1 === 0 ? obtainedVal.toFixed(0) : obtainedVal.toFixed(2)} Marks`;
       document.getElementById("dashIncorrectCount").innerText = `${(Number(stats.totalIncorrect) || 0) + (Number(stats.totalSkipped) || 0)}`;
+      document.getElementById("dashMarksLost").innerText = `-${lostVal % 1 === 0 ? lostVal.toFixed(0) : lostVal.toFixed(2)} Penalty`;
 
       const tbody = document.getElementById("dashSectionTableBody");
       const secKeys = Object.keys(stats.sections || {});
