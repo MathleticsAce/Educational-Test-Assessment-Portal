@@ -2997,54 +2997,6 @@
           marksObtained += pts;
           sections[q.section].correct++;
           sections[q.section].score += pts;
-        } else if (normalizeQuestionType(q.type) === "MATCH_GRID" && isQuestionAnswered(q, ans)) {
-          const userMap = parseGridMappingString(ans);
-          const keyMap = parseGridMappingString(q.answer);
-          const keyRows = Object.keys(keyMap);
-          const ptsPerRow = q.positiveMarks !== undefined && !isNaN(parseFloat(q.positiveMarks)) ? parseFloat(q.positiveMarks) : 1;
-          const penPerRow = q.negativeMarks !== undefined && !isNaN(parseFloat(q.negativeMarks)) ? Math.abs(parseFloat(q.negativeMarks)) : 0;
-
-          if (keyRows.length > 0) {
-            let rightRows = 0;
-            let wrongRows = 0;
-            keyRows.forEach(r => {
-              if (userMap[r] !== undefined && Number(userMap[r]) === Number(keyMap[r])) {
-                rightRows++;
-              } else if (userMap[r] !== undefined) {
-                wrongRows++;
-              }
-            });
-            // Also count any extra wrong rows the student selected outside keyRows
-            Object.keys(userMap).forEach(r => {
-              if (!keyMap.hasOwnProperty(r)) wrongRows++;
-            });
-
-            const rowGain = rightRows * ptsPerRow;
-            const rowLoss = wrongRows * penPerRow;
-            const netRowDelta = rowGain - rowLoss;
-
-            totalScore += netRowDelta;
-            marksObtained += rowGain;
-            marksLost += rowLoss;
-            sections[q.section].score += netRowDelta;
-
-            if (wrongRows >= 2) {
-              totalIncorrect++;
-              sections[q.section].incorrect++;
-            } else if (wrongRows === 0 && rightRows === keyRows.length) {
-              totalCorrect++;
-              sections[q.section].correct++;
-            } else {
-              totalIncorrect++;
-              sections[q.section].incorrect++;
-            }
-          } else {
-            totalIncorrect++;
-            totalScore -= penPerRow;
-            marksLost += penPerRow;
-            sections[q.section].incorrect++;
-            sections[q.section].score -= penPerRow;
-          }
         } else {
           totalIncorrect++;
           const pen = q.negativeMarks !== undefined && !isNaN(parseFloat(q.negativeMarks)) ? Math.abs(parseFloat(q.negativeMarks)) : 0;
