@@ -1210,8 +1210,15 @@
         if (keyRows.length === 0) {
           return String(rawAns).trim().toLowerCase() === String(q.answer || "").trim().toLowerCase() ? "correct" : "incorrect";
         }
-        if (Object.keys(userMap).length !== keyRows.length) return "incorrect";
-        return keyRows.every(r => Number(userMap[r]) === Number(keyMap[r])) ? "correct" : "incorrect";
+        let matchedCount = 0;
+        keyRows.forEach(r => {
+          if (userMap[r] !== undefined && Number(userMap[r]) === Number(keyMap[r])) {
+            matchedCount++;
+          }
+        });
+        if (matchedCount === keyRows.length && Object.keys(userMap).length === keyRows.length) return "correct";
+        if (matchedCount > 0) return "partial";
+        return "incorrect";
       }
       if (qType === "FILL") {
         const userVal = String(rawAns).trim().toLowerCase();
@@ -1219,6 +1226,51 @@
         return accepted.includes(userVal) ? "correct" : "incorrect";
       }
       return String(rawAns).trim().toLowerCase() === String(q.answer || "").trim().toLowerCase() ? "correct" : "incorrect";
+    }
+
+    function getQuestionScoreResult(q, rawAns) {
+      const verdict = evaluateQuestionResponse(q, rawAns);
+      const posMarks = (q.positiveMarks !== undefined && !isNaN(parseFloat(q.positiveMarks)))
+        ? parseFloat(q.positiveMarks)
+        : 1;
+      const negMarks = (q.negativeMarks !== undefined && !isNaN(parseFloat(q.negativeMarks)))
+        ? Math.abs(parseFloat(q.negativeMarks))
+        : 0;
+
+      if (verdict === "skipped") {
+        return { verdict: "skipped", scoreDelta: 0, obtained: 0, lost: 0, matchedCount: 0, totalPairs: 0 };
+      }
+
+      const qType = normalizeQuestionType(q.type);
+      if (qType === "MATCH_GRID") {
+        const userMap = parseGridMappingString(rawAns);
+        const keyMap = parseGridMappingString(q.answer);
+        const keyRows = Object.keys(keyMap);
+        if (keyRows.length > 0) {
+          let matchedCount = 0;
+          keyRows.forEach(r => {
+            if (userMap[r] !== undefined && Number(userMap[r]) === Number(keyMap[r])) {
+              matchedCount++;
+            }
+          });
+          const totalPairs = keyRows.length;
+          const markPerMatch = posMarks / totalPairs;
+          const earned = Number((matchedCount * markPerMatch).toFixed(4));
+
+          if (matchedCount === totalPairs && Object.keys(userMap).length === totalPairs) {
+            return { verdict: "correct", scoreDelta: posMarks, obtained: posMarks, lost: 0, matchedCount, totalPairs };
+          }
+          if (matchedCount > 0) {
+            return { verdict: "partial", scoreDelta: earned, obtained: earned, lost: 0, matchedCount, totalPairs };
+          }
+          return { verdict: "incorrect", scoreDelta: -negMarks, obtained: 0, lost: negMarks, matchedCount: 0, totalPairs };
+        }
+      }
+
+      if (verdict === "correct") {
+        return { verdict: "correct", scoreDelta: posMarks, obtained: posMarks, lost: 0, matchedCount: 1, totalPairs: 1 };
+      }
+      return { verdict: "incorrect", scoreDelta: -negMarks, obtained: 0, lost: negMarks, matchedCount: 0, totalPairs: 1 };
     }
 
     async function fetchGoogleSheetsQuestions(silent = false) {
@@ -2986,24 +3038,26 @@
       paper.questions.forEach(q => {
         if (!sections[q.section]) sections[q.section] = { score: 0, correct: 0, incorrect: 0, skipped: 0 };
         const ans = userAns[q.id] !== undefined ? userAns[q.id] : userAns[String(q.id)];
-        const verdict = evaluateQuestionResponse(q, ans);
-        if (verdict === "skipped") {
+        const res = getQuestionScoreResult(q, ans);
+        if (res.verdict === "skipped") {
           totalSkipped++;
           sections[q.section].skipped++;
-        } else if (verdict === "correct") {
+        } else if (res.verdict === "correct") {
           totalCorrect++;
-          const pts = q.positiveMarks !== undefined && !isNaN(parseFloat(q.positiveMarks)) ? parseFloat(q.positiveMarks) : 1;
-          totalScore += pts;
-          marksObtained += pts;
+          totalScore += res.obtained;
+          marksObtained += res.obtained;
           sections[q.section].correct++;
-          sections[q.section].score += pts;
+          sections[q.section].score += res.obtained;
+        } else if (res.verdict === "partial") {
+          totalScore += res.obtained;
+          marksObtained += res.obtained;
+          sections[q.section].score += res.obtained;
         } else {
           totalIncorrect++;
-          const pen = q.negativeMarks !== undefined && !isNaN(parseFloat(q.negativeMarks)) ? Math.abs(parseFloat(q.negativeMarks)) : 0;
-          totalScore -= pen;
-          marksLost += pen;
+          totalScore -= res.lost;
+          marksLost += res.lost;
           sections[q.section].incorrect++;
-          sections[q.section].score -= pen;
+          sections[q.section].score -= res.lost;
         }
       });
       const attempted = totalCorrect + totalIncorrect;
@@ -3186,12 +3240,14 @@
         const rawAns = userAnswers[q.id] !== undefined ? userAnswers[q.id] : userAnswers[String(q.id)];
         const hasAns = isQuestionAnswered(q, rawAns);
         if (hasAns) markedCount++;
-        const verdict = evaluateQuestionResponse(q, rawAns);
-        const badge = verdict === "skipped"
+        const scoreRes = getQuestionScoreResult(q, rawAns);
+        const badge = scoreRes.verdict === "skipped"
           ? `<span class="px-2 py-0.5 bg-slate-100 text-slate-500 font-bold text-xs rounded-full">Skipped</span>`
-          : verdict === "correct"
-            ? `<span class="px-2 py-0.5 bg-green-100 text-green-700 font-bold text-xs rounded-full">✔ Correct</span>`
-            : `<span class="px-2 py-0.5 bg-red-100 text-red-600 font-bold text-xs rounded-full">✘ Incorrect</span>`;
+          : scoreRes.verdict === "correct"
+            ? `<span class="px-2 py-0.5 bg-green-100 text-green-700 font-bold text-xs rounded-full">✔ Correct (+${scoreRes.obtained.toFixed(2)})</span>`
+            : scoreRes.verdict === "partial"
+              ? `<span class="px-2 py-0.5 bg-amber-100 text-amber-700 font-bold text-xs rounded-full">◑ Partial (${scoreRes.matchedCount}/${scoreRes.totalPairs} • +${scoreRes.obtained.toFixed(2)})</span>`
+              : `<span class="px-2 py-0.5 bg-red-100 text-red-600 font-bold text-xs rounded-full">✘ Incorrect (-${scoreRes.lost.toFixed(2)})</span>`;
         return `<tr><td class="p-3.5 font-bold">Q${q.id || idx + 1}</td><td class="p-3.5 text-xs text-slate-600">${escapeHtmlText(q.section)}</td><td class="p-3.5 font-bold ${hasAns ? "text-blue-700" : "text-slate-400"}">${escapeHtmlText(formatAnswerForDisplay(q, rawAns))}</td><td class="p-3.5 font-bold text-green-700">${escapeHtmlText(formatAnswerForDisplay(q, q.answer))}</td><td class="p-3.5">${badge}</td></tr>`;
       }).join("");
       document.getElementById("dashMarkedCountBadge").innerText = `${markedCount} / ${activePaper.questions.length} Marked`;
@@ -3236,7 +3292,7 @@
         const status = evaluateQuestionResponse(q, uAns);
         if (currentFilter === "all" || currentFilter === status) {
           const btn = document.createElement("button");
-          btn.className = `palette-btn ${status === "correct" ? "answered" : status === "incorrect" ? "unanswered" : ""}`;
+          btn.className = `palette-btn ${status === "correct" ? "answered" : status === "partial" ? "review" : status === "incorrect" ? "unanswered" : ""}`;
           if (idx === currentSolIdx) btn.classList.add("active");
           btn.innerText = q.id;
           btn.onclick = () => loadSolution(idx);
@@ -3252,7 +3308,8 @@
       const rec = getSelectedAttemptRecord(ass);
       const answersMap = rec?.userAnswers || {};
       const userAns = answersMap[q.id] !== undefined ? answersMap[q.id] : answersMap[String(q.id)];
-      const verdict = evaluateQuestionResponse(q, userAns);
+      const scoreRes = getQuestionScoreResult(q, userAns);
+      const verdict = scoreRes.verdict;
 
       document.getElementById("solQNum").innerText = q.id + ".";
       document.getElementById("solQText").innerHTML = q.text;
@@ -3264,7 +3321,10 @@
         badge.innerText = "SKIPPED";
       } else if (verdict === "correct") {
         badge.className = "inline-block px-3 py-1 rounded-md text-xs font-bold uppercase mb-4 bg-green-100 text-green-700";
-        badge.innerText = "CORRECT";
+        badge.innerText = `CORRECT (+${scoreRes.obtained.toFixed(2)})`;
+      } else if (verdict === "partial") {
+        badge.className = "inline-block px-3 py-1 rounded-md text-xs font-bold uppercase mb-4 bg-amber-100 text-amber-700";
+        badge.innerText = `PARTIAL (${scoreRes.matchedCount}/${scoreRes.totalPairs} MATCHED • +${scoreRes.obtained.toFixed(2)})`;
       } else {
         badge.className = "inline-block px-3 py-1 rounded-md text-xs font-bold uppercase mb-4 bg-red-100 text-red-600";
         badge.innerText = "INCORRECT";
