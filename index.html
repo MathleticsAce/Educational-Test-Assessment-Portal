@@ -34,6 +34,9 @@
     .pdf-q-item { margin-bottom: 11px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
     .pdf-math-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: 0.85em; line-height: 1.05; margin: 0 2px; }
     .pdf-math-frac > span:first-child { border-bottom: 1px solid #0f172a; padding: 0 2px; }
+    .proctor-no-select { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    #proctorWarningModal { z-index: 9999; }
+    #proctorFullscreenLockOverlay { z-index: 9998; }
   </style>
   <meta name="theme-color" content="#0f172a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -1166,6 +1169,42 @@
       )).sort().join(",");
     }
 
+    const MULTI_BLANK_SEP = "||";
+
+    function getFillBlankCount(q) {
+      if (q && Number(q.blankCount) >= 2) return Number(q.blankCount);
+
+      const ansStr = String(q?.answer || "");
+      if (ansStr.includes(MULTI_BLANK_SEP)) {
+        return Math.max(2, ansStr.split(MULTI_BLANK_SEP).length);
+      }
+
+      const rawText = String(q?.rawText || q?.text || "");
+      const blankMatches = rawText.match(/_{3,}|\[\[\s*blank\s*\]\]/gi);
+      if (blankMatches && blankMatches.length >= 2) {
+        return blankMatches.length;
+      }
+      return 1;
+    }
+
+    function parseFillAnswers(rawAns, count = 1) {
+      if (Array.isArray(rawAns)) {
+        return Array.from({ length: count }, (_, i) => String(rawAns[i] ?? "").trim());
+      }
+      const str = rawAns === undefined || rawAns === null ? "" : String(rawAns);
+      if (count <= 1 && !str.includes(MULTI_BLANK_SEP)) {
+        return [str.trim()];
+      }
+      const parts = str.split(MULTI_BLANK_SEP).map(s => s.trim());
+      return Array.from({ length: Math.max(count, parts.length) }, (_, i) => parts[i] ?? "");
+    }
+
+    function serializeFillAnswers(values) {
+      const cleaned = values.map(v => String(v ?? "").trim());
+      if (cleaned.every(v => v === "")) return "";
+      return cleaned.join(MULTI_BLANK_SEP);
+    }
+
     function formatAnswerForDisplay(q, rawAns) {
       if (rawAns === undefined || rawAns === null || String(rawAns).trim() === "") return "Not Marked";
       const qType = normalizeQuestionType(q.type);
@@ -1182,17 +1221,29 @@
       if (qType === "MULTI_MCQ") {
         return normalizeMultiMcqString(rawAns) || String(rawAns);
       }
+      if (qType === "FILL") {
+        const count = getFillBlankCount(q);
+        if (count > 1 || String(rawAns).includes(MULTI_BLANK_SEP)) {
+          const parts = parseFillAnswers(rawAns, count);
+          return parts.map((p, i) => `Blank ${i + 1}: ${p || "—"}`).join(" | ");
+        }
+      }
       return String(rawAns);
     }
 
     function isQuestionAnswered(q, rawAns) {
-      if (rawAns === undefined || rawAns === null || String(rawAns).trim() === "") return false;
+      if (rawAns === undefined || rawAns === null) return false;
       const qType = normalizeQuestionType(q.type);
       if (qType === "MATCH_GRID" && q.gridConfig) {
         const map = parseGridMappingString(rawAns);
         return Object.keys(map).length > 0;
       }
-      return true;
+      if (qType === "FILL") {
+        const count = getFillBlankCount(q);
+        const parts = parseFillAnswers(rawAns, count);
+        return parts.some(p => p !== "");
+      }
+      return String(rawAns).trim() !== "";
     }
 
     function evaluateQuestionResponse(q, rawAns) {
@@ -1221,6 +1272,20 @@
         return "incorrect";
       }
       if (qType === "FILL") {
+        const blankCount = getFillBlankCount(q);
+        const keyBlanks = String(q.answer || "").split(MULTI_BLANK_SEP).map(s => s.trim());
+        if (blankCount > 1 || keyBlanks.length > 1) {
+          const total = Math.max(blankCount, keyBlanks.length);
+          const userBlanks = parseFillAnswers(rawAns, total).map(v => v.toLowerCase());
+          let matchedCount = 0;
+          for (let i = 0; i < total; i++) {
+            const accepted = String(keyBlanks[i] || "").split("|").map(v => v.trim().toLowerCase()).filter(Boolean);
+            if (accepted.includes(userBlanks[i] || "")) matchedCount++;
+          }
+          if (matchedCount === total) return "correct";
+          if (matchedCount > 0) return "partial";
+          return "incorrect";
+        }
         const userVal = String(rawAns).trim().toLowerCase();
         const accepted = String(q.answer || "").split("|").map(v => v.trim().toLowerCase()).filter(Boolean);
         return accepted.includes(userVal) ? "correct" : "incorrect";
@@ -1264,6 +1329,29 @@
             return { verdict: "partial", scoreDelta: earned, obtained: earned, lost: 0, matchedCount, totalPairs };
           }
           return { verdict: "incorrect", scoreDelta: -negMarks, obtained: 0, lost: negMarks, matchedCount: 0, totalPairs };
+        }
+      }
+
+      if (qType === "FILL") {
+        const blankCount = getFillBlankCount(q);
+        const keyBlanks = String(q.answer || "").split(MULTI_BLANK_SEP).map(s => s.trim());
+        if (blankCount > 1 || keyBlanks.length > 1) {
+          const totalBlanks = Math.max(blankCount, keyBlanks.length);
+          const userBlanks = parseFillAnswers(rawAns, totalBlanks).map(v => v.toLowerCase());
+          let matchedCount = 0;
+          for (let i = 0; i < totalBlanks; i++) {
+            const accepted = String(keyBlanks[i] || "").split("|").map(v => v.trim().toLowerCase()).filter(Boolean);
+            if (accepted.includes(userBlanks[i] || "")) matchedCount++;
+          }
+          const markPerBlank = posMarks / totalBlanks;
+          const earned = Number((matchedCount * markPerBlank).toFixed(4));
+          if (matchedCount === totalBlanks) {
+            return { verdict: "correct", scoreDelta: posMarks, obtained: posMarks, lost: 0, matchedCount, totalPairs: totalBlanks };
+          }
+          if (matchedCount > 0) {
+            return { verdict: "partial", scoreDelta: earned, obtained: earned, lost: 0, matchedCount, totalPairs: totalBlanks };
+          }
+          return { verdict: "incorrect", scoreDelta: -negMarks, obtained: 0, lost: negMarks, matchedCount: 0, totalPairs: totalBlanks };
         }
       }
 
@@ -1990,9 +2078,9 @@
         if (hintEl) hintEl.innerText = "Use 1-based Row:Col pairs separated by commas.";
         if (ansInput && !ansInput.value) ansInput.placeholder = "R1:3,R2:4,R3:1,R4:2";
       } else if (type === "FILL") {
-        if (labelEl) labelEl.innerText = "Correct Answer (Use | for multiple accepted values)";
-        if (hintEl) hintEl.innerText = "Exact or pipe-separated acceptable answers (case-insensitive).";
-        if (ansInput && !ansInput.value) ansInput.placeholder = "42";
+        if (labelEl) labelEl.innerText = "Correct Answer (Use || for multiple blanks, | for alternatives)";
+        if (hintEl) hintEl.innerText = "Example: 6||12 for 2 blanks, or x+1|1+x||y-2 for alternatives per blank (case-insensitive).";
+        if (ansInput && !ansInput.value) ansInput.placeholder = "42 or 6||12";
       } else {
         if (labelEl) labelEl.innerText = "Correct Answer (Single letter A, B, C, or D)";
         if (hintEl) hintEl.innerText = "Single letter (A–D) for Single MCQ.";
@@ -2725,6 +2813,150 @@
       }
     }
 
+    // --- PROCTORING: FULLSCREEN LOCK & ANTI-TAB / ANTI-AI / ANTI-LENS WARNINGS ---
+    let proctorActive = false;
+    let proctorWarningCount = 0;
+    let proctorLastWarnTs = 0;
+
+    function isFullscreenActive() {
+      return !!(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement ||
+        document.msFullscreenElement
+      );
+    }
+
+    function requestExamFullscreen() {
+      const el = document.documentElement;
+      const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+      if (fn) {
+        try {
+          const p = fn.call(el);
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } catch (e) {}
+      }
+    }
+
+    function exitExamFullscreen() {
+      if (!isFullscreenActive()) return;
+      const fn = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+      if (fn) {
+        try {
+          const p = fn.call(document);
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } catch (e) {}
+      }
+    }
+
+    function showProctorWarning(reason) {
+      if (!proctorActive) return;
+      const now = Date.now();
+      if (now - proctorLastWarnTs < 800) return; // debounce duplicate blur/visibility events
+      proctorLastWarnTs = now;
+      proctorWarningCount++;
+
+      const msgEl = document.getElementById("proctorWarningMessage");
+      const cntEl = document.getElementById("proctorWarningCount");
+      const modal = document.getElementById("proctorWarningModal");
+      if (msgEl) msgEl.innerText = reason;
+      if (cntEl) cntEl.innerText = String(proctorWarningCount);
+      if (modal) modal.classList.add("active");
+    }
+
+    function acknowledgeProctorWarning() {
+      const modal = document.getElementById("proctorWarningModal");
+      if (modal) modal.classList.remove("active");
+      if (proctorActive && !isFullscreenActive()) {
+        requestExamFullscreen();
+      }
+    }
+
+    function reenterExamFullscreen() {
+      const lockOverlay = document.getElementById("proctorFullscreenLockOverlay");
+      if (lockOverlay) lockOverlay.classList.remove("active");
+      requestExamFullscreen();
+    }
+
+    function enableExamProctoring() {
+      proctorActive = true;
+      proctorWarningCount = 0;
+      proctorLastWarnTs = 0;
+      const examEl = document.getElementById("examScreen");
+      if (examEl) examEl.classList.add("proctor-no-select");
+      requestExamFullscreen();
+    }
+
+    function disableExamProctoring() {
+      proctorActive = false;
+      const examEl = document.getElementById("examScreen");
+      if (examEl) examEl.classList.remove("proctor-no-select");
+      const warnModal = document.getElementById("proctorWarningModal");
+      const lockOverlay = document.getElementById("proctorFullscreenLockOverlay");
+      if (warnModal) warnModal.classList.remove("active");
+      if (lockOverlay) lockOverlay.classList.remove("active");
+      exitExamFullscreen();
+    }
+
+    function onProctorFullscreenChange() {
+      if (!proctorActive) return;
+      const lockOverlay = document.getElementById("proctorFullscreenLockOverlay");
+      if (!isFullscreenActive()) {
+        if (lockOverlay) lockOverlay.classList.add("active");
+        showProctorWarning("Exiting fullscreen mode is not allowed during the exam. Please stay in fullscreen.");
+      } else {
+        if (lockOverlay) lockOverlay.classList.remove("active");
+      }
+    }
+
+    document.addEventListener("fullscreenchange", onProctorFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", onProctorFullscreenChange);
+    document.addEventListener("mozfullscreenchange", onProctorFullscreenChange);
+    document.addEventListener("MSFullscreenChange", onProctorFullscreenChange);
+
+    document.addEventListener("visibilitychange", () => {
+      if (proctorActive && document.hidden) {
+        showProctorWarning("Tab switching or minimizing the browser window is not allowed during the test.");
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      if (proctorActive) {
+        showProctorWarning("Focus left the exam window (e.g., tab switch, Ask Gemini, or Google Lens overlay). Please return to the test.");
+      }
+    });
+
+    document.addEventListener("contextmenu", (e) => {
+      if (proctorActive) {
+        e.preventDefault();
+        showProctorWarning("Right-click menu (including Search with Google Lens / Ask Gemini) is blocked during the exam.");
+      }
+    });
+
+    document.addEventListener("copy", (e) => {
+      if (proctorActive) {
+        e.preventDefault();
+        showProctorWarning("Copying question content is blocked during the exam.");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!proctorActive) return;
+      const key = String(e.key || "").toLowerCase();
+      if (
+        e.key === "Escape" ||
+        e.key === "F11" ||
+        e.key === "F12" ||
+        ((e.ctrlKey || e.metaKey) && ["t", "n", "w", "l", "c", "p", "u"].includes(key)) ||
+        (e.altKey && (key === "tab" || key === "g" || key === "l")) ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c", "s"].includes(key))
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        showProctorWarning("That shortcut or browser feature (tab switch / Ask Gemini / Google Lens / DevTools) is blocked during the exam.");
+      }
+    }, true);
+
     function launchExamNow() {
       const hasLiveTrack = !!(cameraStream && cameraStream.active && cameraStream.getVideoTracks().some(t => t.readyState === "live"));
       if (!cameraReady || !hasLiveTrack) {
@@ -2752,6 +2984,7 @@
         examVid.play().catch(() => {});
       }
 
+      enableExamProctoring();
       startExamTimer();
       loadQuestion(0);
     }
@@ -2848,7 +3081,32 @@
           </div>`;
       } else {
         fillBox.classList.remove("hidden");
-        document.getElementById("fillVal").value = savedAns || "";
+        const blankCount = getFillBlankCount(q);
+        const values = parseFillAnswers(savedAns, blankCount);
+
+        if (blankCount <= 1) {
+          fillBox.innerHTML = `
+            <label for="fillVal" class="block font-bold text-slate-700 text-sm mb-2">Enter Your Answer:</label>
+            <input type="text" id="fillVal" value="${escapeHtmlText(values[0] || "")}" placeholder="Type answer here..." oninput="recordFillAnswer()" class="w-full max-w-md bg-white border border-slate-300 rounded-lg px-4 py-3 text-base font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm">
+          `;
+        } else {
+          fillBox.innerHTML = `
+            <div class="block font-bold text-slate-700 text-sm mb-3">Enter Your Answers for Each Blank:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+              ${Array.from({ length: blankCount }, (_, bIdx) => `
+                <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+                  <label for="fillBlank_${bIdx}" class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1.5">
+                    Blank ${bIdx + 1}
+                  </label>
+                  <input type="text" id="fillBlank_${bIdx}" data-blank-index="${bIdx}"
+                    value="${escapeHtmlText(values[bIdx] || "")}"
+                    oninput="recordFillAnswer()" placeholder="Answer for blank ${bIdx + 1}"
+                    class="fill-multi-input w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }
       }
 
       renderPalette();
@@ -2922,10 +3180,19 @@
 
     function recordFillAnswer() {
       const ass = appState.assignments.find(a => a.studentId === appState.currentSession.studentId && a.paperId === activePaper.id);
-      const val = document.getElementById("fillVal").value.trim();
       const qId = activePaper.questions[currentIdx].id;
-      if (val !== "") {
-        ass.userAnswers[qId] = val;
+      const multiInputs = Array.from(document.querySelectorAll("#fillOption .fill-multi-input"));
+
+      let serialized = "";
+      if (multiInputs.length > 0) {
+        serialized = serializeFillAnswers(multiInputs.map(el => el.value));
+      } else {
+        const singleEl = document.getElementById("fillVal");
+        serialized = singleEl ? singleEl.value.trim() : "";
+      }
+
+      if (serialized !== "") {
+        ass.userAnswers[qId] = serialized;
         if (ass.userStatus[currentIdx] !== "review") ass.userStatus[currentIdx] = "answered";
       } else {
         delete ass.userAnswers[qId];
@@ -3096,6 +3363,7 @@
     }
 
     function confirmFinalSubmission() {
+      disableExamProctoring();
       closeSubmitModal();
       clearInterval(examInterval);
 
@@ -3603,6 +3871,37 @@
       <ol id="installGuideSteps" class="list-decimal pl-5 space-y-2 text-xs text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-5"></ol>
       <button onclick="closeInstallGuideModal()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg transition">
         Got It
+      </button>
+    </div>
+  </div>
+
+  <!-- PROCTORING WARNING MODAL (NO AUTO-SUBMISSION) -->
+  <div class="modal-overlay" id="proctorWarningModal">
+    <div class="bg-white rounded-2xl shadow-2xl border-2 border-red-500 max-w-md w-full p-6 m-4 text-center">
+      <div class="w-14 h-14 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center text-3xl mb-3">⚠️</div>
+      <h3 class="text-xl font-black text-red-700 mb-2">Proctoring Warning!</h3>
+      <p id="proctorWarningMessage" class="text-sm font-semibold text-slate-700 mb-3">
+        Unauthorized action detected during the examination.
+      </p>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs font-bold text-amber-800 mb-4">
+        Warning Count: <span id="proctorWarningCount">1</span> &bull; Your test is NOT auto-submitted. Please return to fullscreen and continue honestly.
+      </div>
+      <button type="button" onclick="acknowledgeProctorWarning()" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm rounded-xl shadow transition">
+        🔒 Re-enter Fullscreen &amp; Continue Test
+      </button>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN LOCK OVERLAY (CANNOT EXIT DURING EXAM) -->
+  <div class="modal-overlay" id="proctorFullscreenLockOverlay" style="background: rgba(15, 23, 42, 0.92);">
+    <div class="bg-white rounded-2xl shadow-2xl border-2 border-amber-500 max-w-md w-full p-6 m-4 text-center">
+      <div class="w-14 h-14 mx-auto rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-3xl mb-3">🔒</div>
+      <h3 class="text-xl font-black text-slate-900 mb-2">Fullscreen Mode Required</h3>
+      <p class="text-sm text-slate-600 mb-5">
+        You exited fullscreen mode. The examination cannot continue outside fullscreen. Click below to lock back into fullscreen mode.
+      </p>
+      <button type="button" onclick="reenterExamFullscreen()" class="w-full py-3 bg-green-600 hover:bg-green-700 text-white font-extrabold text-sm rounded-xl shadow transition">
+        ⛶ Return to Fullscreen &amp; Resume
       </button>
     </div>
   </div>
