@@ -105,6 +105,36 @@
       margin-bottom: 5px;
       font-size: 8.1pt;
     }
+    .pdf-match-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 4px;
+      font-size: 7.6pt;
+    }
+    .pdf-match-table th,
+    .pdf-match-table td {
+      border: 1px solid #94a3b8;
+      padding: 2px 4px;
+      text-align: left;
+    }
+    .pdf-match-table th {
+      background: #f8fafc;
+      font-weight: 700;
+    }
+    .pdf-opt-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2px 6px;
+      margin-top: 3px;
+      font-size: 8pt;
+    }
+    .pdf-opt-grid-1 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+      margin-top: 3px;
+      font-size: 8pt;
+    }
   </style>
   <meta name="theme-color" content="#0f172a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -3677,6 +3707,18 @@
     }
 
     // PDF EXPORT HELPERS
+    const PDF_MARGIN_MM = 12;
+    const PDF_PAGE_W_MM = 210;
+    const PDF_PAGE_H_MM = 297;
+    const PDF_CONTENT_W_MM = PDF_PAGE_W_MM - PDF_MARGIN_MM * 2;
+    const PDF_CONTENT_H_MM = PDF_PAGE_H_MM - PDF_MARGIN_MM * 2;
+
+    function getFlexibleOptionGridClass(options) {
+      if (!Array.isArray(options) || options.length === 0) return "pdf-opt-grid-1";
+      const maxLen = options.reduce((m, o) => Math.max(m, String(o || "").replace(/<[^>]*>/g, "").length), 0);
+      return maxLen > 36 ? "pdf-opt-grid-1" : "pdf-opt-grid-2";
+    }
+
     async function renderElementToPDF(htmlContent, filename) {
       const host = document.createElement("div");
       host.style.position = "fixed";
@@ -3721,7 +3763,12 @@
       host.appendChild(sheet);
 
       if (window.MathJax && window.MathJax.typesetPromise) {
-        await window.MathJax.typesetPromise([sheet]);
+        try {
+          await Promise.race([
+            window.MathJax.typesetPromise([sheet]),
+            new Promise(resolve => setTimeout(resolve, 2500))
+          ]);
+        } catch (e) {}
       }
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       return html2canvas(sheet, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
@@ -3749,7 +3796,16 @@
     }
 
     async function generateQuestionPaperPDF() {
-      if (!activePaper) return;
+      if (!activePaper && appState && appState.currentSession) {
+        const ass = (appState.assignments || []).find(
+          a => a.studentId === appState.currentSession.studentId && TEST_PAPERS[a.paperId]
+        );
+        if (ass) activePaper = TEST_PAPERS[ass.paperId];
+      }
+      if (!activePaper) {
+        alert("No test paper is currently loaded to export.");
+        return;
+      }
 
       const questions = Array.isArray(activePaper.questions) ? activePaper.questions : [];
       const headerHtml = `
