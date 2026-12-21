@@ -30,8 +30,15 @@
     .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 50; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
     .modal-overlay.active { display: flex; }
     .math-text svg { max-width: 100%; height: auto; display: inline-block; }
-    .pdf-export-root { font-family: Arial, Helvetica, sans-serif; color: #0f172a; line-height: 1.45; }
-    .pdf-q-item { margin-bottom: 11px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
+    .pdf-export-root { font-family: Arial, Helvetica, sans-serif; color: #0f172a; line-height: 1.35; }
+    .pdf-q-item { margin-bottom: 8px; padding-bottom: 0; border-bottom: none; break-inside: avoid; page-break-inside: avoid; }
+    .pdf-page-sheet { width: 184.6mm; background: #ffffff; box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; color: #0f172a; line-height: 1.35; }
+    .pdf-opt-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 10px; padding-left: 14px; font-size: 9pt; margin-top: 3px; }
+    .pdf-opt-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 14px; padding-left: 14px; font-size: 9pt; margin-top: 3px; }
+    .pdf-opt-grid-1 { display: grid; grid-template-columns: 1fr; gap: 2px; padding-left: 14px; font-size: 9pt; margin-top: 3px; }
+    .pdf-match-table { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin-top: 4px; margin-left: 14px; max-width: calc(100% - 14px); }
+    .pdf-match-table th { border: 1px solid #94a3b8; background: #f1f5f9; padding: 4px 6px; text-align: left; font-weight: 700; }
+    .pdf-match-table td { border: 1px solid #cbd5e1; padding: 4px 6px; vertical-align: top; }
     .pdf-math-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: 0.85em; line-height: 1.05; margin: 0 2px; }
     .pdf-math-frac > span:first-child { border-bottom: 1px solid #0f172a; padding: 0 2px; }
     .proctor-no-select { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -3608,13 +3615,17 @@
       }
     }
 
-    // PDF EXPORT HELPERS
+    // PDF EXPORT HELPERS (0.5 in = 12.7 mm margin on all sides)
+    const PDF_MARGIN_MM = 12.7; // 0.5 inch
+    const PDF_CONTENT_W_MM = 210 - 2 * PDF_MARGIN_MM; // 184.6 mm (A4 width)
+    const PDF_CONTENT_H_MM = 297 - 2 * PDF_MARGIN_MM; // 271.6 mm (A4 height)
+
     async function renderElementToPDF(htmlContent, filename) {
       const host = document.createElement("div");
       host.style.position = "fixed";
       host.style.left = "-10000px";
       host.style.top = "0";
-      host.style.width = "186mm";
+      host.style.width = PDF_CONTENT_W_MM + "mm";
       host.style.background = "#ffffff";
       const container = document.createElement("div");
       container.className = "pdf-export-root";
@@ -3622,21 +3633,24 @@
       host.appendChild(container);
       document.body.appendChild(host);
       try {
+        if (window.MathJax && window.MathJax.typesetPromise) {
+          await window.MathJax.typesetPromise([container]);
+        }
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const canvas = await html2canvas(container, { scale: 2, backgroundColor: "#ffffff" });
+        const canvas = await html2canvas(container, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
         const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
-        const imgWidth = 186;
-        const pageHeight = 273;
+        const imgWidth = PDF_CONTENT_W_MM;
+        const pageHeight = PDF_CONTENT_H_MM;
         const imgHeight = (canvas.height * imgWidth) / canvas.width;
         let heightLeft = imgHeight;
-        let position = 12;
+        let position = PDF_MARGIN_MM;
         const imgData = canvas.toDataURL("image/jpeg", 0.96);
-        pdf.addImage(imgData, "JPEG", 12, position, imgWidth, imgHeight);
+        pdf.addImage(imgData, "JPEG", PDF_MARGIN_MM, position, imgWidth, imgHeight);
         heightLeft -= pageHeight;
         while (heightLeft > 0) {
-          position = heightLeft - imgHeight + 12;
+          position = heightLeft - imgHeight + PDF_MARGIN_MM;
           pdf.addPage();
-          pdf.addImage(imgData, "JPEG", 12, position, imgWidth, imgHeight);
+          pdf.addImage(imgData, "JPEG", PDF_MARGIN_MM, position, imgWidth, imgHeight);
           heightLeft -= pageHeight;
         }
         pdf.save(filename);
@@ -3645,26 +3659,146 @@
       }
     }
 
+    function getPlainTextLength(str) {
+      return String(str || "").replace(/<[^>]*>/g, "").replace(/&[a-z]+;/gi, " ").trim().length;
+    }
+
+    function getFlexibleOptionGridClass(options) {
+      if (!Array.isArray(options) || options.length === 0) return "pdf-opt-grid-1";
+      const maxLen = Math.max(...options.map(o => getPlainTextLength(o)));
+      if (maxLen <= 16) return "pdf-opt-grid-4"; // Short -> 4 columns, 1 line
+      if (maxLen <= 42) return "pdf-opt-grid-2"; // Medium -> 2 columns, 2 lines
+      return "pdf-opt-grid-1"; // Long -> 1 column, 4 lines
+    }
+
     async function generateQuestionPaperPDF() {
       if (!activePaper) return;
-      const html = `
-        <div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:12px;">
-          <h1 style="font-size:15pt;margin:0;">${escapeHtmlText(activePaper.title)}</h1>
-          <p style="font-size:9pt;color:#475569;margin:4px 0 0;">${escapeHtmlText(activePaper.group || "")} • ${escapeHtmlText(activePaper.subject || "")} | Duration: ${activePaper.durationMinutes} Mins</p>
+
+      // Build header & individual question blocks (no bottom divider line)
+      const headerHtml = `
+        <div style="text-align:center;border-bottom:1.5px solid #0f172a;padding-bottom:6px;margin-bottom:10px;">
+          <h1 style="font-size:15pt;font-weight:800;margin:0;color:#0f172a;">${escapeHtmlText(activePaper.title)}</h1>
+          <p style="font-size:8.8pt;color:#334155;margin:3px 0 0;">${escapeHtmlText(activePaper.group || "")}${activePaper.group && activePaper.subject ? " • " : ""}${escapeHtmlText(activePaper.subject || "")} &nbsp;|&nbsp; Duration: ${activePaper.durationMinutes} Mins &nbsp;|&nbsp; Total Marks: ${activePaper.totalMarks ?? activePaper.questions.length}</p>
         </div>
-        ${activePaper.questions.map(q => {
-          const qType = normalizeQuestionType(q.type);
-          let extra = "";
-          if (qType === "MATCH_GRID" && q.gridConfig) {
-            const cfg = q.gridConfig;
-            extra = `<table style="width:100%;border-collapse:collapse;font-size:8.5pt;margin-top:6px;"><thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:4px;text-align:left;">Row</th>${cfg.cols.map(c => `<th style="border:1px solid #cbd5e1;padding:4px;text-align:center;">${escapeHtmlText(c)}</th>`).join("")}</tr></thead><tbody>${cfg.rows.map(r => `<tr><td style="border:1px solid #cbd5e1;padding:4px;">${escapeHtmlText(r)}</td>${cfg.cols.map(() => `<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">○</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-          } else if (Array.isArray(q.options) && q.options.length > 0) {
-            extra = `<div style="padding-left:14px;font-size:9.5pt;margin-top:4px;">${q.options.map(o => `<div>${o}</div>`).join("")}</div>`;
-          }
-          return `<div class="pdf-q-item"><div style="font-size:10pt;"><b>Q${q.id}.</b> ${q.text}</div>${extra}</div>`;
-        }).join("")}
+        <div style="font-size:10pt;font-weight:700;color:#0f172a;margin:0 0 8px 0;">Questions</div>
       `;
-      await renderElementToPDF(html, `${activePaper.id}_Paper.pdf`);
+
+      const questionHtmlBlocks = activePaper.questions.map(q => {
+        const qType = normalizeQuestionType(q.type);
+        let extra = "";
+        if (qType === "MATCH_GRID" && q.gridConfig) {
+          const cfg = q.gridConfig;
+          const rows = Array.isArray(cfg.rows) ? cfg.rows : [];
+          const cols = Array.isArray(cfg.cols) ? cfg.cols : [];
+          const maxRows = Math.max(rows.length, cols.length);
+          const tableRows = [];
+          for (let i = 0; i < maxRows; i++) {
+            const leftCell = rows[i] !== undefined ? escapeHtmlText(rows[i]) : "";
+            const rightCell = cols[i] !== undefined ? escapeHtmlText(cols[i]) : "";
+            tableRows.push(`<tr><td style="width:50%;">${leftCell}</td><td style="width:50%;">${rightCell}</td></tr>`);
+          }
+          extra = `
+            <table class="pdf-match-table">
+              <thead>
+                <tr>
+                  <th style="width:50%;">Column I</th>
+                  <th style="width:50%;">Column II</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tableRows.join("")}
+              </tbody>
+            </table>
+          `;
+        } else if (Array.isArray(q.options) && q.options.length > 0) {
+          const gridCls = getFlexibleOptionGridClass(q.options);
+          extra = `<div class="${gridCls}">${q.options.map(o => `<div style="line-height:1.3;">${o}</div>`).join("")}</div>`;
+        }
+        return `<div class="pdf-q-item"><div style="font-size:9.3pt;color:#0f172a;"><b>Q${q.id}.</b> ${q.text}</div>${extra}</div>`;
+      });
+
+      // Offscreen measurement host to pack whole questions per page (prevents text splitting/duplication)
+      const host = document.createElement("div");
+      host.style.position = "fixed";
+      host.style.left = "-10000px";
+      host.style.top = "0";
+      host.style.width = PDF_CONTENT_W_MM + "mm";
+      host.style.background = "#ffffff";
+      document.body.appendChild(host);
+
+      try {
+        const measureWrap = document.createElement("div");
+        measureWrap.className = "pdf-page-sheet";
+        const headerEl = document.createElement("div");
+        headerEl.innerHTML = headerHtml;
+        measureWrap.appendChild(headerEl);
+
+        const qEls = questionHtmlBlocks.map(blockHtml => {
+          const wrapper = document.createElement("div");
+          wrapper.innerHTML = blockHtml;
+          const el = wrapper.firstElementChild;
+          measureWrap.appendChild(el);
+          return el;
+        });
+
+        host.appendChild(measureWrap);
+        if (window.MathJax && window.MathJax.typesetPromise) {
+          await window.MathJax.typesetPromise([measureWrap]);
+        }
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        // Calculate pixel height corresponding to 271.6 mm on the rendered width
+        const pxPerMm = measureWrap.getBoundingClientRect().width / PDF_CONTENT_W_MM;
+        const maxPageHeightPx = PDF_CONTENT_H_MM * pxPerMm;
+        const headerHeightPx = headerEl.getBoundingClientRect().height;
+
+        // Pack whole questions into discrete pages
+        const pages = [];
+        let currentPageEls = [];
+        let currentHeightPx = headerHeightPx;
+
+        qEls.forEach(el => {
+          const style = window.getComputedStyle(el);
+          const marginBottom = parseFloat(style.marginBottom) || 8;
+          const elHeight = el.getBoundingClientRect().height + marginBottom;
+
+          if (currentPageEls.length > 0 && (currentHeightPx + elHeight) > maxPageHeightPx) {
+            pages.push(currentPageEls);
+            currentPageEls = [el];
+            currentHeightPx = elHeight;
+          } else {
+            currentPageEls.push(el);
+            currentHeightPx += elHeight;
+          }
+        });
+        if (currentPageEls.length > 0) pages.push(currentPageEls);
+
+        // Render each packed page cleanly to jsPDF with exact 0.5 in (12.7 mm) margins
+        const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+
+        for (let pIdx = 0; pIdx < pages.length; pIdx++) {
+          const pageDiv = document.createElement("div");
+          pageDiv.className = "pdf-page-sheet";
+          if (pIdx === 0) pageDiv.appendChild(headerEl.cloneNode(true));
+          pages[pIdx].forEach(qEl => pageDiv.appendChild(qEl));
+
+          host.innerHTML = "";
+          host.appendChild(pageDiv);
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+          const canvas = await html2canvas(pageDiv, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+          const imgWidth = PDF_CONTENT_W_MM;
+          const imgHeight = (canvas.height * imgWidth) / canvas.width;
+          const imgData = canvas.toDataURL("image/jpeg", 0.96);
+
+          if (pIdx > 0) pdf.addPage();
+          pdf.addImage(imgData, "JPEG", PDF_MARGIN_MM, PDF_MARGIN_MM, imgWidth, Math.min(imgHeight, PDF_CONTENT_H_MM));
+        }
+
+        pdf.save(`${activePaper.id}_Paper.pdf`);
+      } finally {
+        if (host.parentNode) host.parentNode.removeChild(host);
+      }
     }
 
     async function generatePerformancePDF() {
